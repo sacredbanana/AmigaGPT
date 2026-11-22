@@ -166,8 +166,12 @@ msgstr "Texto"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_TEXT_PEN_HELP (30//)"
-msgid "MUI's text pen is changed to black or white where it would be hard to read on the background. Any other color is used as chosen."
-msgstr "A cor de texto do MUI é trocada por preto ou branco onde seria difícil de ler sobre o fundo. Qualquer outra cor é usada como foi escolhida."
+msgid ""
+"MUI's text pen is changed to black or white where it would be hard to read "
+"on the background. Any other color is used as chosen."
+msgstr ""
+"A cor de texto do MUI é trocada por preto ou branco onde seria difícil de "
+"ler sobre o fundo. Qualquer outra cor é usada como foi escolhida."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT (31//)"
@@ -176,10 +180,156 @@ msgstr "Fonte Unicode"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT_HELP (32//)"
-msgid "TrueType font for the characters the text font does not have, such as Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is installed."
-msgstr "Fonte TrueType para os caracteres que a fonte do texto não tem, como japonês, chinês, coreano ou cirílico. Deixe vazio para usar uma fonte instalada."
+msgid ""
+"TrueType font for the characters the text font does not have, such as "
+"Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is "
+"installed."
+msgstr ""
+"Fonte TrueType para os caracteres que a fonte do texto não tem, como "
+"japonês, chinês, coreano ou cirílico. Deixe vazio para usar uma fonte "
+"instalada."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_ENABLE (33//)"
 msgid "Draw missing characters with the Unicode font"
 msgstr "Desenhar caracteres ausentes com a fonte Unicode"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_TTENGINE_MISSING (34//)"
+msgid ""
+"ttengine.library is not installed, so TrueType fonts cannot be used "
+"directly.\n"
+"Convert one into a bitmap font below, or install ttengine from Aminet."
+msgstr ""
+"ttengine.library não está instalada, por isso as fontes TrueType não podem "
+"ser usadas diretamente.\n"
+"Converta uma em fonte bitmap abaixo ou instale o ttengine a partir do Aminet."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_BUTTON (35//)"
+msgid "Convert TrueType font..."
+msgstr "Converter fonte TrueType..."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_BUTTON_HELP (36//)"
+msgid ""
+"Turns a TrueType or OpenType font into an Amiga bitmap font of one size, for "
+"the text, code or Unicode font. It does not need ttengine.library."
+msgstr ""
+"Converte uma fonte TrueType ou OpenType em uma fonte bitmap do Amiga de um "
+"único tamanho, para a fonte do texto, do código ou Unicode. Não precisa da "
+"ttengine.library."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_TITLE (37//)"
+msgid "Convert TrueType font"
+msgstr "Converter fonte TrueType"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_FILE (38//)"
+msgid "Font file"
+msgstr "Arquivo da fonte"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_NAME (39//)"
+msgid "Name"
+msgstr "Nome"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_NAME_HELP (40//)"
+msgid "The bitmap font is saved in FONTS: under this name."
+msgstr "A fonte bitmap é salva em FONTS: com este nome."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_SIZE (41//)"
+msgid "Size"
+msgstr "Tamanho"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CHARS (42//)"
+msgid "Characters"
+msgstr "Caracteres"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CHARS_ALL (43//)"
+msgid "Every character in the font"
+msgstr "Todos os caracteres da fonte"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CHARS_SYSTEM (44//)"
+msgid "Only the system character set"
+msgstr "Apenas o conjunto de caracteres do sistema"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_USE (45//)"
+msgid "Use as"
+msgstr "Usar como"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_START (46//)"
+msgid "Convert"
+msgstr "Converter"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CLOSE (47//)"
+msgid "Close"
+msgstr "Fechar"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_STOP (48//)"
+msgid "Stop"
+msgstr "Parar"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_READY (49//)"
+msgid "Choose a TrueType or OpenType font file."
+msgstr "Escolha um arquivo de fonte TrueType ou OpenType."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_WORKING_SET (50//)"
+msgid "Converting the system character set..."
+msgstr "Convertendo o conjunto de caracteres do sistema..."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_WORKING (51//)"
+msgid "Converting character %ld of %ld..."
+msgstr "Convertendo o caractere %ld de %ld..."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_DONE (52//)"
+msgid "Saved %s with %ld characters."
+msgstr "%s salva com %ld caracteres."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_STOPPED (53//)"
+msgid "Stopped. Only the system character set was saved."
+msgstr "Parado. Apenas o conjunto de caracteres do sistema foi salvo."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_READ (54//)"
+msgid "The font file could not be read."
+msgstr "Não foi possível ler o arquivo da fonte."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_FONT (55//)"
+msgid "This is not a TrueType or OpenType font that can be converted."
+msgstr "Esta não é uma fonte TrueType ou OpenType que possa ser convertida."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_WRITE (56//)"
+msgid ""
+"The font could not be saved in FONTS:. A font of another kind may already "
+"have this name."
+msgstr ""
+"Não foi possível salvar a fonte em FONTS:. Talvez uma fonte de outro tipo já "
+"tenha este nome."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_MEMORY (57//)"
+msgid "There is not enough memory to convert this font."
+msgstr "Não há memória suficiente para converter esta fonte."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_NAME (58//)"
+msgid "Enter a name for the font."
+msgstr "Digite um nome para a fonte."

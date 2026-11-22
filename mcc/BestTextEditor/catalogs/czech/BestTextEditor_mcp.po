@@ -166,8 +166,12 @@ msgstr "Text"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_TEXT_PEN_HELP (30//)"
-msgid "MUI's text pen is changed to black or white where it would be hard to read on the background. Any other color is used as chosen."
-msgstr "Barva textu MUI se změní na černou nebo bílou tam, kde by byla na pozadí špatně čitelná. Jakákoli jiná barva se použije tak, jak byla zvolena."
+msgid ""
+"MUI's text pen is changed to black or white where it would be hard to read "
+"on the background. Any other color is used as chosen."
+msgstr ""
+"Barva textu MUI se změní na černou nebo bílou tam, kde by byla na pozadí "
+"špatně čitelná. Jakákoli jiná barva se použije tak, jak byla zvolena."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT (31//)"
@@ -176,10 +180,155 @@ msgstr "Písmo Unicode"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT_HELP (32//)"
-msgid "TrueType font for the characters the text font does not have, such as Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is installed."
-msgstr "Písmo TrueType pro znaky, které písmo textu nemá, například japonské, čínské, korejské nebo cyrilské. Ponechte prázdné, chcete-li použít některé z nainstalovaných."
+msgid ""
+"TrueType font for the characters the text font does not have, such as "
+"Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is "
+"installed."
+msgstr ""
+"Písmo TrueType pro znaky, které písmo textu nemá, například japonské, "
+"čínské, korejské nebo cyrilské. Ponechte prázdné, chcete-li použít některé z "
+"nainstalovaných."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_ENABLE (33//)"
 msgid "Draw missing characters with the Unicode font"
 msgstr "Kreslit chybějící znaky písmem Unicode"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_TTENGINE_MISSING (34//)"
+msgid ""
+"ttengine.library is not installed, so TrueType fonts cannot be used "
+"directly.\n"
+"Convert one into a bitmap font below, or install ttengine from Aminet."
+msgstr ""
+"ttengine.library není nainstalována, takže písma TrueType nelze použít "
+"přímo.\n"
+"Níže převeďte jedno na bitmapové písmo, nebo nainstalujte ttengine ze "
+"serveru Aminet."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_BUTTON (35//)"
+msgid "Convert TrueType font..."
+msgstr "Převést písmo TrueType..."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_BUTTON_HELP (36//)"
+msgid ""
+"Turns a TrueType or OpenType font into an Amiga bitmap font of one size, for "
+"the text, code or Unicode font. It does not need ttengine.library."
+msgstr ""
+"Převede písmo TrueType nebo OpenType na bitmapové písmo Amigy v jedné "
+"velikosti pro písmo textu, kódu nebo Unicode. Nevyžaduje ttengine.library."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_TITLE (37//)"
+msgid "Convert TrueType font"
+msgstr "Převést písmo TrueType"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_FILE (38//)"
+msgid "Font file"
+msgstr "Soubor písma"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_NAME (39//)"
+msgid "Name"
+msgstr "Název"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_NAME_HELP (40//)"
+msgid "The bitmap font is saved in FONTS: under this name."
+msgstr "Bitmapové písmo se uloží do FONTS: pod tímto názvem."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_SIZE (41//)"
+msgid "Size"
+msgstr "Velikost"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CHARS (42//)"
+msgid "Characters"
+msgstr "Znaky"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CHARS_ALL (43//)"
+msgid "Every character in the font"
+msgstr "Všechny znaky písma"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CHARS_SYSTEM (44//)"
+msgid "Only the system character set"
+msgstr "Pouze systémová znaková sada"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_USE (45//)"
+msgid "Use as"
+msgstr "Použít jako"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_START (46//)"
+msgid "Convert"
+msgstr "Převést"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CLOSE (47//)"
+msgid "Close"
+msgstr "Zavřít"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_STOP (48//)"
+msgid "Stop"
+msgstr "Zastavit"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_READY (49//)"
+msgid "Choose a TrueType or OpenType font file."
+msgstr "Vyberte soubor písma TrueType nebo OpenType."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_WORKING_SET (50//)"
+msgid "Converting the system character set..."
+msgstr "Převádí se systémová znaková sada..."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_WORKING (51//)"
+msgid "Converting character %ld of %ld..."
+msgstr "Převádí se znak %ld z %ld..."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_DONE (52//)"
+msgid "Saved %s with %ld characters."
+msgstr "Uloženo %s (počet znaků: %ld)."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_STOPPED (53//)"
+msgid "Stopped. Only the system character set was saved."
+msgstr "Zastaveno. Byla uložena pouze systémová znaková sada."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_READ (54//)"
+msgid "The font file could not be read."
+msgstr "Soubor písma nelze přečíst."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_FONT (55//)"
+msgid "This is not a TrueType or OpenType font that can be converted."
+msgstr "Toto není písmo TrueType ani OpenType, které lze převést."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_WRITE (56//)"
+msgid ""
+"The font could not be saved in FONTS:. A font of another kind may already "
+"have this name."
+msgstr ""
+"Písmo nelze uložit do FONTS:. Písmo jiného druhu už možná má tento název."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_MEMORY (57//)"
+msgid "There is not enough memory to convert this font."
+msgstr "Na převod tohoto písma není dost paměti."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_NAME (58//)"
+msgid "Enter a name for the font."
+msgstr "Zadejte název písma."

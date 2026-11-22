@@ -172,13 +172,17 @@ struct RTEUniGlyph {
 #define RTE_UF_OPEN    1
 #define RTE_UF_FAILED  2
 
+#define RTE_UFK_ENGINE 0 /* ttengine font, or struct OutlineFont * (OS4) */
+#define RTE_UFK_BITMAP 1 /* struct RTEBitmapFont *, from a .unicode file */
+
 struct RTEUniFont {
-    APTR font;  /* ttengine font or struct OutlineFont * */
-    ULONG ndSum;
+    APTR font;
+    ULONG ndSum; /* engine fonts: the missing glyph box */
     UWORD ndW;
     UWORD ndH;
     UBYTE state; /* RTE_UF_* */
-    UBYTE pad[3];
+    UBYTE kind;  /* RTE_UFK_* */
+    UBYTE pad[2];
 };
 
 struct RTEPara {

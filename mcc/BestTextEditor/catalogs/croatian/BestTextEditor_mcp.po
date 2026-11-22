@@ -98,7 +98,8 @@ msgstr "Odabrani tekst"
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_BUBBLES_INFO (16//)"
 msgid "Each program decides which of these eight styles its messages use."
-msgstr "Svaki program odlučuje koji od ovih osam stilova koriste njegove poruke."
+msgstr ""
+"Svaki program odlučuje koji od ovih osam stilova koriste njegove poruke."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_ALIGNMENT (17//)"
@@ -167,8 +168,12 @@ msgstr "Tekst"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_TEXT_PEN_HELP (30//)"
-msgid "MUI's text pen is changed to black or white where it would be hard to read on the background. Any other color is used as chosen."
-msgstr "MUI boja za tekst mijenja se u crnu ili bijelu ondje gdje bi na pozadini bila teško čitljiva. Svaka druga boja koristi se onako kako je odabrana."
+msgid ""
+"MUI's text pen is changed to black or white where it would be hard to read "
+"on the background. Any other color is used as chosen."
+msgstr ""
+"MUI boja za tekst mijenja se u crnu ili bijelu ondje gdje bi na pozadini "
+"bila teško čitljiva. Svaka druga boja koristi se onako kako je odabrana."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT (31//)"
@@ -177,10 +182,156 @@ msgstr "Unicode font"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT_HELP (32//)"
-msgid "TrueType font for the characters the text font does not have, such as Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is installed."
-msgstr "TrueType font za znakove koje font teksta nema, poput japanskih, kineskih, korejskih ili ćiriličnih. Ostavite prazno da biste koristili jedan od instaliranih."
+msgid ""
+"TrueType font for the characters the text font does not have, such as "
+"Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is "
+"installed."
+msgstr ""
+"TrueType font za znakove koje font teksta nema, poput japanskih, kineskih, "
+"korejskih ili ćiriličnih. Ostavite prazno da biste koristili jedan od "
+"instaliranih."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_ENABLE (33//)"
 msgid "Draw missing characters with the Unicode font"
 msgstr "Iscrtaj znakove koji nedostaju Unicode fontom"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_TTENGINE_MISSING (34//)"
+msgid ""
+"ttengine.library is not installed, so TrueType fonts cannot be used "
+"directly.\n"
+"Convert one into a bitmap font below, or install ttengine from Aminet."
+msgstr ""
+"ttengine.library nije instalirana, pa se TrueType fontovi ne mogu izravno "
+"koristiti.\n"
+"U nastavku pretvorite jedan u bitmap font ili instalirajte ttengine s "
+"poslužitelja Aminet."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_BUTTON (35//)"
+msgid "Convert TrueType font..."
+msgstr "Pretvori TrueType font..."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_BUTTON_HELP (36//)"
+msgid ""
+"Turns a TrueType or OpenType font into an Amiga bitmap font of one size, for "
+"the text, code or Unicode font. It does not need ttengine.library."
+msgstr ""
+"Pretvara TrueType ili OpenType font u Amiga bitmap font jedne veličine, za "
+"font teksta, koda ili Unicode font. Nije potrebna ttengine.library."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_TITLE (37//)"
+msgid "Convert TrueType font"
+msgstr "Pretvori TrueType font"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_FILE (38//)"
+msgid "Font file"
+msgstr "Datoteka fonta"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_NAME (39//)"
+msgid "Name"
+msgstr "Naziv"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_NAME_HELP (40//)"
+msgid "The bitmap font is saved in FONTS: under this name."
+msgstr "Bitmap font sprema se u FONTS: pod ovim nazivom."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_SIZE (41//)"
+msgid "Size"
+msgstr "Veličina"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CHARS (42//)"
+msgid "Characters"
+msgstr "Znakovi"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CHARS_ALL (43//)"
+msgid "Every character in the font"
+msgstr "Svi znakovi u fontu"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CHARS_SYSTEM (44//)"
+msgid "Only the system character set"
+msgstr "Samo skup znakova sustava"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_USE (45//)"
+msgid "Use as"
+msgstr "Koristi kao"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_START (46//)"
+msgid "Convert"
+msgstr "Pretvori"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CLOSE (47//)"
+msgid "Close"
+msgstr "Zatvori"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_STOP (48//)"
+msgid "Stop"
+msgstr "Zaustavi"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_READY (49//)"
+msgid "Choose a TrueType or OpenType font file."
+msgstr "Odaberite TrueType ili OpenType datoteku fonta."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_WORKING_SET (50//)"
+msgid "Converting the system character set..."
+msgstr "Pretvaranje skupa znakova sustava..."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_WORKING (51//)"
+msgid "Converting character %ld of %ld..."
+msgstr "Pretvaranje znaka %ld od %ld..."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_DONE (52//)"
+msgid "Saved %s with %ld characters."
+msgstr "Spremljeno %s (broj znakova: %ld)."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_STOPPED (53//)"
+msgid "Stopped. Only the system character set was saved."
+msgstr "Zaustavljeno. Spremljen je samo skup znakova sustava."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_READ (54//)"
+msgid "The font file could not be read."
+msgstr "Datoteku fonta nije moguće pročitati."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_FONT (55//)"
+msgid "This is not a TrueType or OpenType font that can be converted."
+msgstr "Ovo nije TrueType ili OpenType font koji se može pretvoriti."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_WRITE (56//)"
+msgid ""
+"The font could not be saved in FONTS:. A font of another kind may already "
+"have this name."
+msgstr ""
+"Font nije moguće spremiti u FONTS:. Možda već postoji font druge vrste s "
+"ovim nazivom."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_MEMORY (57//)"
+msgid "There is not enough memory to convert this font."
+msgstr "Nema dovoljno memorije za pretvaranje ovog fonta."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_NAME (58//)"
+msgid "Enter a name for the font."
+msgstr "Unesite naziv fonta."

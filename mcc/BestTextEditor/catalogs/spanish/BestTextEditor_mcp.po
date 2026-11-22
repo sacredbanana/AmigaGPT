@@ -166,8 +166,12 @@ msgstr "Texto"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_TEXT_PEN_HELP (30//)"
-msgid "MUI's text pen is changed to black or white where it would be hard to read on the background. Any other color is used as chosen."
-msgstr "El color de texto de MUI se cambia a negro o blanco donde sería difícil de leer sobre el fondo. Cualquier otro color se usa tal como se eligió."
+msgid ""
+"MUI's text pen is changed to black or white where it would be hard to read "
+"on the background. Any other color is used as chosen."
+msgstr ""
+"El color de texto de MUI se cambia a negro o blanco donde sería difícil de "
+"leer sobre el fondo. Cualquier otro color se usa tal como se eligió."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT (31//)"
@@ -176,10 +180,157 @@ msgstr "Fuente Unicode"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT_HELP (32//)"
-msgid "TrueType font for the characters the text font does not have, such as Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is installed."
-msgstr "Fuente TrueType para los caracteres que no tiene la fuente del texto, como japonés, chino, coreano o cirílico. Deje este campo vacío para usar una fuente instalada."
+msgid ""
+"TrueType font for the characters the text font does not have, such as "
+"Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is "
+"installed."
+msgstr ""
+"Fuente TrueType para los caracteres que no tiene la fuente del texto, como "
+"japonés, chino, coreano o cirílico. Deje este campo vacío para usar una "
+"fuente instalada."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_ENABLE (33//)"
 msgid "Draw missing characters with the Unicode font"
 msgstr "Dibujar los caracteres que faltan con la fuente Unicode"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_TTENGINE_MISSING (34//)"
+msgid ""
+"ttengine.library is not installed, so TrueType fonts cannot be used "
+"directly.\n"
+"Convert one into a bitmap font below, or install ttengine from Aminet."
+msgstr ""
+"ttengine.library no está instalada, por lo que las fuentes TrueType no se "
+"pueden usar directamente.\n"
+"Convierta una en fuente de mapa de bits abajo o instale ttengine desde "
+"Aminet."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_BUTTON (35//)"
+msgid "Convert TrueType font..."
+msgstr "Convertir fuente TrueType..."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_BUTTON_HELP (36//)"
+msgid ""
+"Turns a TrueType or OpenType font into an Amiga bitmap font of one size, for "
+"the text, code or Unicode font. It does not need ttengine.library."
+msgstr ""
+"Convierte una fuente TrueType u OpenType en una fuente de mapa de bits de "
+"Amiga de un solo tamaño, para la fuente del texto, del código o Unicode. No "
+"necesita ttengine.library."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_TITLE (37//)"
+msgid "Convert TrueType font"
+msgstr "Convertir fuente TrueType"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_FILE (38//)"
+msgid "Font file"
+msgstr "Archivo de fuente"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_NAME (39//)"
+msgid "Name"
+msgstr "Nombre"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_NAME_HELP (40//)"
+msgid "The bitmap font is saved in FONTS: under this name."
+msgstr "La fuente de mapa de bits se guarda en FONTS: con este nombre."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_SIZE (41//)"
+msgid "Size"
+msgstr "Tamaño"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CHARS (42//)"
+msgid "Characters"
+msgstr "Caracteres"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CHARS_ALL (43//)"
+msgid "Every character in the font"
+msgstr "Todos los caracteres de la fuente"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CHARS_SYSTEM (44//)"
+msgid "Only the system character set"
+msgstr "Solo el juego de caracteres del sistema"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_USE (45//)"
+msgid "Use as"
+msgstr "Usar como"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_START (46//)"
+msgid "Convert"
+msgstr "Convertir"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_CLOSE (47//)"
+msgid "Close"
+msgstr "Cerrar"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_STOP (48//)"
+msgid "Stop"
+msgstr "Detener"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_READY (49//)"
+msgid "Choose a TrueType or OpenType font file."
+msgstr "Elija un archivo de fuente TrueType u OpenType."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_WORKING_SET (50//)"
+msgid "Converting the system character set..."
+msgstr "Convirtiendo el juego de caracteres del sistema..."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_WORKING (51//)"
+msgid "Converting character %ld of %ld..."
+msgstr "Convirtiendo el carácter %ld de %ld..."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_DONE (52//)"
+msgid "Saved %s with %ld characters."
+msgstr "Se guardó %s con %ld caracteres."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_STOPPED (53//)"
+msgid "Stopped. Only the system character set was saved."
+msgstr "Detenido. Solo se guardó el juego de caracteres del sistema."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_READ (54//)"
+msgid "The font file could not be read."
+msgstr "No se pudo leer el archivo de fuente."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_FONT (55//)"
+msgid "This is not a TrueType or OpenType font that can be converted."
+msgstr "No es una fuente TrueType u OpenType que se pueda convertir."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_WRITE (56//)"
+msgid ""
+"The font could not be saved in FONTS:. A font of another kind may already "
+"have this name."
+msgstr ""
+"No se pudo guardar la fuente en FONTS:. Puede que ya exista una fuente de "
+"otro tipo con este nombre."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_MEMORY (57//)"
+msgid "There is not enough memory to convert this font."
+msgstr "No hay memoria suficiente para convertir esta fuente."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_NAME (58//)"
+msgid "Enter a name for the font."
+msgstr "Introduzca un nombre para la fuente."

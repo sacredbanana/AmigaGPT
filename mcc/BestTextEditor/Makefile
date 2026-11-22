@@ -10,5 +10,5 @@ include common.mk
 CCFLAGS = $(COMMON_CCFLAGS) -m68020 -noixemul -fomit-frame-pointer \
 	-DNO_INLINE_STDARG -D__AMIGAOS3__ -D__amigaos3__
 LDFLAGS = -nostartfiles -noixemul -m68020
-LDLIBS = -lamiga -lmui
+LDLIBS = -lm -lamiga -lmui
 STRIPFLAGS = --preserve-dates -R.comment -S

@@ -15,7 +15,8 @@ MCC_SOURCES = src/library.c src/BestTextEditor.c src/BestTextEditorBuffer.c \
 	src/BestTextEditorDraw.c src/BestTextEditorInput.c \
 	src/BestTextEditorLayout.c src/BestTextEditorText.c \
 	src/BestTextEditorUnicode.c
-MCP_SOURCES = mcp/library.c mcp/BestTextEditorPrefs.c mcp/catalog.c
+MCP_SOURCES = mcp/library.c mcp/BestTextEditorPrefs.c mcp/catalog.c \
+	mcp/BestTextEditorConvert.c
 
 MCC_OBJECTS = $(patsubst src/%.c,$(BUILD_DIR)/mcc/%.o,$(MCC_SOURCES))
 MCP_OBJECTS = $(patsubst mcp/%.c,$(BUILD_DIR)/mcp/%.o,$(MCP_SOURCES))

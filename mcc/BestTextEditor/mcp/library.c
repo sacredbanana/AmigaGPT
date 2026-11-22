@@ -39,10 +39,34 @@ struct LocaleIFace *ILocale = NULL;
 #else
 struct Library *TTEngineBase = NULL;
 #endif
+#if defined(__AMIGAOS3__)
+/* The TrueType converter's floating point goes through libnix's libm,
+ * which calls these libraries. A program's startup code would open them;
+ * a class library has none, so they are opened here. */
+struct Library *MathIeeeSingBasBase = NULL;
+struct Library *MathIeeeSingTransBase = NULL;
+struct Library *MathIeeeDoubBasBase = NULL;
+struct Library *MathIeeeDoubTransBase = NULL;
+#endif
+
+BOOL prefsMathReady(void) {
+#if defined(__AMIGAOS3__)
+    return MathIeeeSingBasBase != NULL && MathIeeeSingTransBase != NULL &&
+           MathIeeeDoubBasBase != NULL && MathIeeeDoubTransBase != NULL;
+#else
+    return TRUE;
+#endif
+}
 
 BOOL ClassInit(UNUSED struct Library *base) {
 #if !defined(__AMIGAOS4__)
     TTEngineBase = OpenLibrary("ttengine.library", 7);
+#endif
+#if defined(__AMIGAOS3__)
+    MathIeeeSingBasBase = OpenLibrary("mathieeesingbas.library", 34);
+    MathIeeeSingTransBase = OpenLibrary("mathieeesingtrans.library", 34);
+    MathIeeeDoubBasBase = OpenLibrary("mathieeedoubbas.library", 34);
+    MathIeeeDoubTransBase = OpenLibrary("mathieeedoubtrans.library", 34);
 #endif
     LocaleBase = OpenLibrary("locale.library", 38);
 #if defined(__AMIGAOS4__)
@@ -72,6 +96,18 @@ VOID ClassExpunge(UNUSED struct Library *base) {
     if (TTEngineBase != NULL)
         CloseLibrary(TTEngineBase);
     TTEngineBase = NULL;
+#endif
+#if defined(__AMIGAOS3__)
+    if (MathIeeeDoubTransBase != NULL)
+        CloseLibrary(MathIeeeDoubTransBase);
+    if (MathIeeeDoubBasBase != NULL)
+        CloseLibrary(MathIeeeDoubBasBase);
+    if (MathIeeeSingTransBase != NULL)
+        CloseLibrary(MathIeeeSingTransBase);
+    if (MathIeeeSingBasBase != NULL)
+        CloseLibrary(MathIeeeSingBasBase);
+    MathIeeeSingBasBase = MathIeeeSingTransBase = NULL;
+    MathIeeeDoubBasBase = MathIeeeDoubTransBase = NULL;
 #endif
 }
 

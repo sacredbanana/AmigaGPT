@@ -24,6 +24,7 @@
 #include <proto/ttengine.h>
 #endif
 #include "BestTextEditorConfig.h"
+#include "BestTextEditorConvert.h"
 #include "BestTextEditor_mcp_cat.h"
 #include "private.h"
 
@@ -35,6 +36,7 @@ static CONST_STRPTR pageTitles[3];
 static CONST_STRPTR bubbleTitles[BESTTEXTEDITOR_MAX_BUBBLE_STYLES + 1];
 static CONST_STRPTR sideNames[5];
 static CONST_STRPTR penLabels[BTE_CFG_PEN_COUNT];
+static CONST_STRPTR convCharsNames[3];
 
 void prefsInitStrings(void) {
     static const char *const numbers[] = {"1", "2", "3", "4",
@@ -61,6 +63,9 @@ void prefsInitStrings(void) {
     penLabels[5] = MCP_PEN_CURSOR;
     penLabels[6] = MCP_PEN_SELECTION;
     penLabels[7] = MCP_PEN_SELECTED_TEXT;
+    convCharsNames[0] = MCP_CONVERT_CHARS_ALL;
+    convCharsNames[1] = MCP_CONVERT_CHARS_SYSTEM;
+    convCharsNames[2] = NULL;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -127,6 +132,24 @@ static Object *makeUnicodeFontPopup(Object **string, STRPTR *families) {
     End;
     // clang-format on
 #endif
+}
+
+/**
+ * Says why TrueType fonts cannot be used when ttengine.library is missing
+ * (AmigaOS 3), and an empty space otherwise
+ */
+static Object *makeTTEngineNotice(void) {
+#if !defined(__AMIGAOS4__)
+    if (TTEngineBase == NULL) {
+        // clang-format off
+        return TextObject,
+            MUIA_Text_Contents, MCP_TTENGINE_MISSING,
+            MUIA_Text_SetMin, FALSE,
+        End;
+        // clang-format on
+    }
+#endif
+    return HSpace(0);
 }
 
 static Object *makePen(CONST_STRPTR title) {
@@ -389,6 +412,312 @@ static IPTR mGadgetsToConfig(struct IClass *cl, Object *obj,
     return 0;
 }
 
+
+/* ------------------------------------------------------------------------ */
+/* TrueType converter                                                        */
+/* ------------------------------------------------------------------------ */
+
+#define CONV_STATUS_LENGTH 160
+
+#ifndef MAKE_ID
+#define MAKE_ID(a, b, c, d)                                                    \
+    ((ULONG)(a) << 24 | (ULONG)(b) << 16 | (ULONG)(c) << 8 | (ULONG)(d))
+#endif
+
+/* Copy a localised template into buf, putting s for %s and n for %ld */
+static void convFormat(char *buf, ULONG size, CONST_STRPTR tmpl,
+                       CONST_STRPTR s, LONG n1, LONG n2) {
+    ULONG o = 0;
+    LONG nums[2];
+    UWORD ni = 0;
+    nums[0] = n1;
+    nums[1] = n2;
+    while (*tmpl != '\0' && o < size - 1) {
+        if (tmpl[0] == '%' && tmpl[1] == 's' && s != NULL) {
+            CONST_STRPTR q = s;
+            while (*q != '\0' && o < size - 1)
+                buf[o++] = *q++;
+            tmpl += 2;
+        } else if (tmpl[0] == '%' && tmpl[1] == 'l' && tmpl[2] == 'd' &&
+                   ni < 2) {
+            char num[12];
+            int i = 11;
+            ULONG v = nums[ni] < 0 ? (ULONG)-nums[ni] : (ULONG)nums[ni];
+            num[i] = '\0';
+            do {
+                num[--i] = (char)('0' + v % 10);
+                v /= 10;
+            } while (v > 0 && i > 1);
+            if (nums[ni++] < 0)
+                num[--i] = '-';
+            for (; num[i] != '\0' && o < size - 1; i++)
+                buf[o++] = num[i];
+            tmpl += 3;
+        } else {
+            buf[o++] = *tmpl++;
+        }
+    }
+    buf[o] = '\0';
+}
+
+static void convSetStatus(struct PrefsData *data, CONST_STRPTR text) {
+    set(data->convStatus, MUIA_Text_Contents, text);
+}
+
+/** The font name a file suggests: its base name without the extension */
+static void convNameFromFile(CONST_STRPTR file, char *name, ULONG size) {
+    CONST_STRPTR base = file, q;
+    ULONG n = 0;
+    for (q = file; *q != '\0'; q++)
+        if (*q == '/' || *q == ':')
+            base = q + 1;
+    while (base[n] != '\0' && base[n] != '.' && n < size - 1) {
+        UBYTE c = base[n];
+        /* spaces and anything odd become dashes, so FONTS: paths stay
+         * simple and dfh_Name (32 bytes) holds it */
+        name[n] = (c > ' ' && c != '/' && c != ':' && c != '"') ? c : '-';
+        n++;
+    }
+    name[n] = '\0';
+}
+
+static IPTR mFileChanged(struct IClass *cl, Object *obj, Msg msg) {
+    struct PrefsData *data = INST_DATA(cl, obj);
+    STRPTR file = NULL, name = NULL;
+    char suggestion[32];
+    get(data->convFile, MUIA_String_Contents, &file);
+    get(data->convName, MUIA_String_Contents, &name);
+    /* follow the file while the name is empty or still the suggestion,
+     * so typing a path does not leave its first letter as the name */
+    if (file != NULL &&
+        (name == NULL || name[0] == '\0' ||
+         strcmp((const char *)name, data->convSuggested) == 0)) {
+        convNameFromFile(file, suggestion, sizeof(suggestion));
+        strcpy(data->convSuggested, suggestion);
+        set(data->convName, MUIA_String_Contents, suggestion);
+    }
+    (void)msg;
+    return 0;
+}
+
+static Object *makeConverterWindow(struct PrefsData *d) {
+    // clang-format off
+    return WindowObject,
+        MUIA_Window_Title, MCP_CONVERT_TITLE,
+        MUIA_Window_ID, MAKE_ID('B', 'T', 'E', 'C'),
+        WindowContents, VGroup,
+            Child, ColGroup(2),
+                Child, Label2(MCP_CONVERT_FILE),
+                Child, PopaslObject,
+                    MUIA_Popstring_String, d->convFile = StringObject,
+                        StringFrame,
+                        MUIA_String_MaxLen, 256,
+                        MUIA_CycleChain, TRUE,
+                    End,
+                    MUIA_Popstring_Button, PopButton(MUII_PopFile),
+                    ASLFR_TitleText, MCP_CONVERT_FILE,
+                    ASLFR_DoPatterns, TRUE,
+                    ASLFR_InitialPattern, "#?.(ttf|otf|ttc)",
+                End,
+                Child, Label2(MCP_CONVERT_NAME),
+                Child, d->convName = StringObject,
+                    StringFrame,
+                    MUIA_String_MaxLen, 30,
+                    MUIA_String_Reject, ":/\" ",
+                    MUIA_CycleChain, TRUE,
+                    MUIA_ShortHelp, MCP_CONVERT_NAME_HELP,
+                End,
+                Child, Label1(MCP_CONVERT_SIZE),
+                Child, d->convSize = SliderObject,
+                    MUIA_Numeric_Min, 6,
+                    MUIA_Numeric_Max, 64,
+                    MUIA_Numeric_Value, 13,
+                    MUIA_CycleChain, TRUE,
+                End,
+                Child, Label1(MCP_CONVERT_CHARS),
+                Child, d->convChars = CycleObject,
+                    MUIA_Cycle_Entries, convCharsNames,
+                    MUIA_CycleChain, TRUE,
+                End,
+                Child, Label1(MCP_CONVERT_USE),
+                Child, HGroup,
+                    Child, d->convUseText = CheckMark(FALSE),
+                    Child, LLabel1(MCP_TEXT_FONT),
+                    Child, d->convUseCode = CheckMark(FALSE),
+                    Child, LLabel1(MCP_CODE_FONT),
+                    Child, d->convUseUni = CheckMark(TRUE),
+                    Child, LLabel1(MCP_UNICODE_FONT),
+                    Child, HSpace(0),
+                End,
+            End,
+            Child, d->convGauge = GaugeObject,
+                GaugeFrame,
+                MUIA_Gauge_Horiz, TRUE,
+                MUIA_Gauge_Max, 100,
+                MUIA_FixHeightTxt, "X",
+            End,
+            Child, d->convStatus = TextObject,
+                MUIA_Text_Contents, MCP_CONVERT_READY,
+                MUIA_Text_SetMin, FALSE,
+            End,
+            Child, HGroup,
+                Child, d->convStart = SimpleButton(MCP_CONVERT_START),
+                Child, HSpace(0),
+                Child, d->convClose = SimpleButton(MCP_CONVERT_CLOSE),
+            End,
+        End,
+    End;
+    // clang-format on
+}
+
+static IPTR mOpenConverter(struct IClass *cl, Object *obj, Msg msg) {
+    struct PrefsData *data = INST_DATA(cl, obj);
+    Object *app = _app(obj);
+    (void)msg;
+    if (data->convWin == NULL) {
+        if (app == NULL)
+            return 0;
+        data->convWin = makeConverterWindow(data);
+        if (data->convWin == NULL)
+            return 0;
+        data->convApp = app;
+        set(data->convUseText, MUIA_CycleChain, TRUE);
+        set(data->convUseCode, MUIA_CycleChain, TRUE);
+        set(data->convUseUni, MUIA_CycleChain, TRUE);
+        set(data->convStart, MUIA_CycleChain, TRUE);
+        set(data->convClose, MUIA_CycleChain, TRUE);
+        DoMethod(app, OM_ADDMEMBER, (IPTR)data->convWin);
+        DoMethod(data->convWin, MUIM_Notify, MUIA_Window_CloseRequest, TRUE,
+                 (IPTR)obj, 1, MUIM_BTEP_CloseConverter);
+        DoMethod(data->convClose, MUIM_Notify, MUIA_Pressed, FALSE, (IPTR)obj,
+                 1, MUIM_BTEP_CloseConverter);
+        DoMethod(data->convStart, MUIM_Notify, MUIA_Pressed, FALSE, (IPTR)obj,
+                 1, MUIM_BTEP_Convert);
+        DoMethod(data->convFile, MUIM_Notify, MUIA_String_Contents,
+                 MUIV_EveryTime, (IPTR)obj, 1, MUIM_BTEP_FileChanged);
+        /* start with the size of the font these preferences show */
+        if (_font(obj) != NULL)
+            set(data->convSize, MUIA_Numeric_Value, _font(obj)->tf_YSize);
+    }
+    set(data->convWin, MUIA_Window_Open, TRUE);
+    return 0;
+}
+
+static IPTR mCloseConverter(struct IClass *cl, Object *obj, Msg msg) {
+    struct PrefsData *data = INST_DATA(cl, obj);
+    (void)msg;
+    if (data->convBusy)
+        data->convStop = TRUE; /* the conversion ends at its next check */
+    else if (data->convWin != NULL)
+        set(data->convWin, MUIA_Window_Open, FALSE);
+    return 0;
+}
+
+/* Called by the converter every 64 characters: show the progress and let
+ * MUI handle input, which is how Stop gets pressed */
+static BOOL convProgress(APTR user, ULONG done, ULONG total) {
+    struct PrefsData *data = user;
+    char status[CONV_STATUS_LENGTH];
+    set(data->convGauge, MUIA_Gauge_Current,
+        total > 0 ? (done * 100) / total : 0);
+    convFormat(status, sizeof(status), MCP_CONVERT_WORKING, NULL, (LONG)done,
+               (LONG)total);
+    convSetStatus(data, status);
+    DoMethod(data->convApp, MUIM_Application_InputBuffered);
+    return !data->convStop;
+}
+
+static IPTR mConvert(struct IClass *cl, Object *obj, Msg msg) {
+    struct PrefsData *data = INST_DATA(cl, obj);
+    struct BteConvert c;
+    STRPTR file = NULL, name = NULL;
+    char spec[48], status[CONV_STATUS_LENGTH], saved[48];
+    BOOL useText, useCode, useUni;
+    LONG rc;
+    (void)msg;
+
+    if (data->convBusy)
+        return 0;
+    if (!prefsMathReady()) {
+        convSetStatus(data, MCP_CONVERT_ERR_MEMORY);
+        return 0;
+    }
+    get(data->convFile, MUIA_String_Contents, &file);
+    get(data->convName, MUIA_String_Contents, &name);
+    if (file == NULL || file[0] == '\0') {
+        convSetStatus(data, MCP_CONVERT_READY);
+        return 0;
+    }
+    if (name == NULL || name[0] == '\0') {
+        convSetStatus(data, MCP_CONVERT_ERR_NAME);
+        return 0;
+    }
+    useText = getULong(data->convUseText, MUIA_Selected) != 0;
+    useCode = getULong(data->convUseCode, MUIA_Selected) != 0;
+    useUni = getULong(data->convUseUni, MUIA_Selected) != 0;
+
+    memset(&c, 0, sizeof(c));
+    c.file = file;
+    c.name = name;
+    c.size = (UWORD)getULong(data->convSize, MUIA_Numeric_Value);
+    /* the Unicode font is the part outside the character set */
+    c.everything = getULong(data->convChars, MUIA_Cycle_Active) == 0 || useUni;
+    c.progress = convProgress;
+    c.user = data;
+
+    data->convBusy = TRUE;
+    data->convStop = FALSE;
+    set(data->convStart, MUIA_Disabled, TRUE);
+    set(data->convClose, MUIA_Text_Contents, MCP_CONVERT_STOP);
+    set(data->convGauge, MUIA_Gauge_Current, 0);
+    convSetStatus(data, MCP_CONVERT_WORKING_SET);
+    set(data->convApp, MUIA_Application_Sleep, FALSE);
+    DoMethod(data->convApp, MUIM_Application_InputBuffered);
+
+    rc = bteConvertFont(&c);
+
+    data->convBusy = FALSE;
+    set(data->convStart, MUIA_Disabled, FALSE);
+    set(data->convClose, MUIA_Text_Contents, MCP_CONVERT_CLOSE);
+    set(data->convGauge, MUIA_Gauge_Current, rc == BTEC_OK ? 100 : 0);
+
+    /* "Name.font/13" is the spec the font gadgets and the class read */
+    spec[0] = '\0';
+    convFormat(spec, sizeof(spec), "%s.font/%ld", name, c.size, 0);
+    switch (rc) {
+    case BTEC_OK:
+        convFormat(saved, sizeof(saved), "FONTS:%s.font", name, 0, 0);
+        convFormat(status, sizeof(status), MCP_CONVERT_DONE, saved,
+                   (LONG)c.glyphs, 0);
+        if (useText)
+            set(data->textFont, MUIA_String_Contents, spec);
+        if (useCode)
+            set(data->codeFont, MUIA_String_Contents, spec);
+        if (useUni) {
+            set(data->uniFont, MUIA_String_Contents, spec);
+            set(data->uniEnable, MUIA_Selected, TRUE);
+        }
+        break;
+    case BTEC_STOPPED:
+        convFormat(status, sizeof(status), MCP_CONVERT_STOPPED, NULL, 0, 0);
+        break;
+    case BTEC_READ:
+        convFormat(status, sizeof(status), MCP_CONVERT_ERR_READ, NULL, 0, 0);
+        break;
+    case BTEC_FONT:
+        convFormat(status, sizeof(status), MCP_CONVERT_ERR_FONT, NULL, 0, 0);
+        break;
+    case BTEC_WRITE:
+        convFormat(status, sizeof(status), MCP_CONVERT_ERR_WRITE, NULL, 0, 0);
+        break;
+    default:
+        convFormat(status, sizeof(status), MCP_CONVERT_ERR_MEMORY, NULL, 0, 0);
+        break;
+    }
+    convSetStatus(data, status);
+    return 0;
+}
+
 /* ------------------------------------------------------------------------ */
 /* Object                                                                    */
 /* ------------------------------------------------------------------------ */
@@ -409,7 +738,7 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
     struct TagItem tags[3];
     struct opSet superMsg;
     Object *bubblePages[BESTTEXTEDITOR_MAX_BUBBLE_STYLES];
-    Object *page;
+    Object *page, *notice, *convertButton = NULL;
     UWORD i;
 
     memset(&tmp, 0, sizeof(tmp));
@@ -438,6 +767,13 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
                 Child, HGroup,
                     Child, tmp.uniEnable = CheckMark(BTE_DEFAULT_UNICODE),
                     Child, LLabel1(MCP_UNICODE_ENABLE),
+                    Child, HSpace(0),
+                End,
+                Child, HSpace(0),
+                Child, notice = makeTTEngineNotice(),
+                Child, HSpace(0),
+                Child, HGroup,
+                    Child, convertButton = SimpleButton(MCP_CONVERT_BUTTON),
                     Child, HSpace(0),
                 End,
             End,
@@ -539,6 +875,13 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
                    MCP_UNICODE_FONT, MUIA_String_Contents);
     registerGadget(obj, data->uniEnable, MUICFG_BestTextEditor_Unicode,
                    MCP_UNICODE_ENABLE, MUIA_Selected);
+    set(convertButton, MUIA_ShortHelp, MCP_CONVERT_BUTTON_HELP);
+    /* reachable with Tab like the other gadgets */
+    set(convertButton, MUIA_CycleChain, TRUE);
+    set(data->uniEnable, MUIA_CycleChain, TRUE);
+    DoMethod(convertButton, MUIM_Notify, MUIA_Pressed, FALSE, (IPTR)obj, 1,
+             MUIM_BTEP_OpenConverter);
+    (void)notice;
     registerGadget(obj, data->editBack, MUICFG_BestTextEditor_EditBack,
                    MCP_EDITABLE, MUIA_Imagedisplay_Spec);
     registerGadget(obj, data->editText, MUICFG_BestTextEditor_EditTextPen,
@@ -580,6 +923,12 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
 static IPTR mDispose(struct IClass *cl, Object *obj, Msg msg) {
     struct PrefsData *data = INST_DATA(cl, obj);
     STRPTR *families = data->uniFamilies;
+    if (data->convWin != NULL) {
+        set(data->convWin, MUIA_Window_Open, FALSE);
+        DoMethod(data->convApp, OM_REMMEMBER, (IPTR)data->convWin);
+        MUI_DisposeObject(data->convWin);
+        data->convWin = NULL;
+    }
     /* the Poplist shows the list until it is gone */
     IPTR rc = DoSuperMethodA(cl, obj, msg);
 #if !defined(__AMIGAOS4__)
@@ -597,6 +946,14 @@ DISPATCHER(_DispatcherP) {
         return mNew(cl, obj, (struct opSet *)msg);
     case OM_DISPOSE:
         return mDispose(cl, obj, msg);
+    case MUIM_BTEP_OpenConverter:
+        return mOpenConverter(cl, obj, msg);
+    case MUIM_BTEP_CloseConverter:
+        return mCloseConverter(cl, obj, msg);
+    case MUIM_BTEP_Convert:
+        return mConvert(cl, obj, msg);
+    case MUIM_BTEP_FileChanged:
+        return mFileChanged(cl, obj, msg);
     case MUIM_Mccprefs_ConfigToGadgets:
         return mConfigToGadgets(cl, obj,
                                 (struct MUIP_Mccprefs_ConfigToGadgets *)msg);

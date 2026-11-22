@@ -31,6 +31,24 @@ struct PrefsData {
     Object *uniEnable;
     Object *uniFont;
     STRPTR *uniFamilies; /* ttengine's family list, shown by the Poplist */
+
+    /* TrueType converter window, made the first time it is opened */
+    Object *convApp;
+    Object *convWin;
+    Object *convFile;
+    Object *convName;
+    Object *convSize;
+    Object *convChars;
+    Object *convUseText;
+    Object *convUseCode;
+    Object *convUseUni;
+    Object *convGauge;
+    Object *convStatus;
+    Object *convStart;
+    Object *convClose;
+    char convSuggested[32]; /* the name last filled in from the file */
+    BOOL convBusy;
+    BOOL convStop;
     Object *editBack;
     Object *editText;
     Object *readBack;
@@ -41,8 +59,17 @@ struct PrefsData {
     struct BubbleGadgets bubble[BESTTEXTEDITOR_MAX_BUBBLE_STYLES];
 };
 
+/* Methods the prefs object sends itself from its gadgets' notifications */
+#define MUIM_BTEP_OpenConverter  (BestTextEditor_Dummy + 0x3f0)
+#define MUIM_BTEP_CloseConverter (BestTextEditor_Dummy + 0x3f1)
+#define MUIM_BTEP_Convert        (BestTextEditor_Dummy + 0x3f2)
+#define MUIM_BTEP_FileChanged    (BestTextEditor_Dummy + 0x3f3)
+
 /* BestTextEditorPrefs.c */
 void prefsInitStrings(void);
+
+/* library.c: the maths libraries the converter needs are open (OS3) */
+BOOL prefsMathReady(void);
 
 #if !defined(__AMIGAOS4__)
 /* library.c: ttengine.library, to list the TrueType families (optional) */

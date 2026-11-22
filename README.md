@@ -599,6 +599,8 @@ The build app will be saved to the `/out` directory.
 
 The colour emoji in `BestTextEditor.emoji` are the [Twemoji](https://github.com/jdecked/twemoji) graphics, copyright Twitter, Inc and other contributors, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). They have been scaled to 20 pixels and reduced to 255 colours by `mcc/BestTextEditor/tools/make-emoji-data.py`, which rebuilds the file from a Twemoji release.
 
+The TrueType converter on the BestTextEditor page of the MUI settings uses [stb_truetype](https://github.com/nothings/stb) by Sean Barrett, which is in the public domain (or MIT licensed, at your choice).
+
 ## Contributing
 
 We welcome contributions to **AmigaGPT**! If you have a bug to report, a feature to suggest, or a change you'd like to make to the code, please open a new issue or submit a pull request.
