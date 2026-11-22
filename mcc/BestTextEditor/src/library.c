@@ -6,7 +6,9 @@
  * and diskfont.library (fonts from the preferences); both are optional and
  * opened once here, since one copy of the library serves every program.
  * The system codeset is read from codesets.library (also optional) here too,
- * and the emoji set is unloaded when the library is expunged.
+ * and the emoji set is unloaded when the library is expunged. On AmigaOS 3
+ * and MorphOS ttengine.library (optional) draws the characters the codeset
+ * lacks; AmigaOS 4 uses diskfont's outline fonts for that.
  */
 #include <libraries/mui.h>
 #include <proto/exec.h>
@@ -47,6 +49,7 @@ struct DiskfontIFace *IDiskfont = NULL;
 
 BOOL ClassInit(UNUSED struct Library *base) {
     rteInitUnicode();
+    rteUniInitLibrary();
     rteDataTypesBase = OpenLibrary("datatypes.library", 39);
     DiskfontBase = OpenLibrary("diskfont.library", 36);
 #if defined(__AMIGAOS4__)
@@ -68,6 +71,7 @@ BOOL ClassInit(UNUSED struct Library *base) {
 
 VOID ClassExpunge(UNUSED struct Library *base) {
     rteFreeUnicode();
+    rteUniFreeLibrary();
 #if defined(__AMIGAOS4__)
     if (IDiskfont != NULL)
         DropInterface((struct Interface *)IDiskfont);

@@ -2442,6 +2442,60 @@ msgctxt "STRING_ERROR_PRINT_MEMORY (460//)"
 msgid "Not enough memory to print the conversation"
 msgstr "Ikke nok hukommelse til at udskrive samtalen"
 
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_TITLE (461//)"
+msgid "AmigaGPT Agent"
+msgstr "AmigaGPT-agent"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_HEADING (462//)"
+msgid "The agent is controlling your Amiga"
+msgstr "Agenten styrer din Amiga"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_ACTIVITY_HELP (463//)"
+msgid "What the agent is doing now"
+msgstr "Hvad agenten laver nu"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_MESSAGE_HELP (464//)"
+msgid ""
+"Write to the agent and press Return. It waits while you type and reads your "
+"message after its current step."
+msgstr ""
+"Skriv til agenten, og tryk på Return. Den venter, mens du skriver, og læser "
+"din besked efter sit nuværende trin."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STOP_HELP (465//)"
+msgid "Stop the agent and bring the AmigaGPT windows back"
+msgstr "Stop agenten, og hent AmigaGPT-vinduerne tilbage"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STARTING (466//)"
+msgid "Starting..."
+msgstr "Starter..."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_WAITING (467//)"
+msgid "Waiting while you write a message..."
+msgstr "Venter, mens du skriver en besked..."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_QUEUED (468//)"
+msgid "Your message will reach the agent after its current step."
+msgstr "Din besked når frem til agenten efter dens nuværende trin."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_DELIVERED (469//)"
+msgid "The agent has your message."
+msgstr "Agenten har modtaget din besked."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STOPPING (470//)"
+msgid "Stopping the agent..."
+msgstr "Stopper agenten..."
+
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."
 #~ msgstr "Tilføj projekt..."

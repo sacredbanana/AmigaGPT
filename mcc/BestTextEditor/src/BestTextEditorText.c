@@ -823,6 +823,11 @@ void rteAnnotate(struct RTEData *data, struct RTEPara *p) {
             continue;
         }
         n = rteSegment(p->text, p->len, i, &g);
+        /* what neither the codeset nor the emoji set has may still be in
+         * the Unicode font */
+        if (RTE_G_KIND(g) == RTE_G_MISSING)
+            g = rteUniLookup(data, (CONST_STRPTR)p->text + i,
+                             RTE_MIN(n, p->len - i));
         p->glyphs[i] = g;
         for (k = 1; k < n && i + k < p->len; k++)
             p->glyphs[i + k] = RTE_G_CONT;

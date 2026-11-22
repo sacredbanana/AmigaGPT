@@ -2458,6 +2458,60 @@ msgctxt "STRING_ERROR_PRINT_MEMORY (460//)"
 msgid "Not enough memory to print the conversation"
 msgstr "Za mało pamięci, aby wydrukować konwersację"
 
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_TITLE (461//)"
+msgid "AmigaGPT Agent"
+msgstr "Agent AmigaGPT"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_HEADING (462//)"
+msgid "The agent is controlling your Amiga"
+msgstr "Agent steruje Twoją Amigą"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_ACTIVITY_HELP (463//)"
+msgid "What the agent is doing now"
+msgstr "Co agent teraz robi"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_MESSAGE_HELP (464//)"
+msgid ""
+"Write to the agent and press Return. It waits while you type and reads your "
+"message after its current step."
+msgstr ""
+"Napisz do agenta i naciśnij Return. Agent czeka, gdy piszesz, i odczyta "
+"Twoją wiadomość po bieżącym kroku."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STOP_HELP (465//)"
+msgid "Stop the agent and bring the AmigaGPT windows back"
+msgstr "Zatrzymaj agenta i przywróć okna AmigaGPT"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STARTING (466//)"
+msgid "Starting..."
+msgstr "Uruchamianie..."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_WAITING (467//)"
+msgid "Waiting while you write a message..."
+msgstr "Oczekiwanie podczas pisania wiadomości..."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_QUEUED (468//)"
+msgid "Your message will reach the agent after its current step."
+msgstr "Twoja wiadomość dotrze do agenta po jego bieżącym kroku."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_DELIVERED (469//)"
+msgid "The agent has your message."
+msgstr "Agent otrzymał Twoją wiadomość."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STOPPING (470//)"
+msgid "Stopping the agent..."
+msgstr "Zatrzymywanie agenta..."
+
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."
 #~ msgstr "Dodaj projekt..."

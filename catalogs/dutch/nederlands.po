@@ -2473,6 +2473,60 @@ msgctxt "STRING_ERROR_PRINT_MEMORY (460//)"
 msgid "Not enough memory to print the conversation"
 msgstr "Niet genoeg geheugen om het gesprek af te drukken"
 
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_TITLE (461//)"
+msgid "AmigaGPT Agent"
+msgstr "AmigaGPT-agent"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_HEADING (462//)"
+msgid "The agent is controlling your Amiga"
+msgstr "De agent bestuurt je Amiga"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_ACTIVITY_HELP (463//)"
+msgid "What the agent is doing now"
+msgstr "Wat de agent nu doet"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_MESSAGE_HELP (464//)"
+msgid ""
+"Write to the agent and press Return. It waits while you type and reads your "
+"message after its current step."
+msgstr ""
+"Schrijf naar de agent en druk op Return. Hij wacht terwijl je typt en leest "
+"je bericht na zijn huidige stap."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STOP_HELP (465//)"
+msgid "Stop the agent and bring the AmigaGPT windows back"
+msgstr "De agent stoppen en de AmigaGPT-vensters terughalen"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STARTING (466//)"
+msgid "Starting..."
+msgstr "Starten..."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_WAITING (467//)"
+msgid "Waiting while you write a message..."
+msgstr "Wachten terwijl je een bericht schrijft..."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_QUEUED (468//)"
+msgid "Your message will reach the agent after its current step."
+msgstr "Je bericht bereikt de agent na zijn huidige stap."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_DELIVERED (469//)"
+msgid "The agent has your message."
+msgstr "De agent heeft je bericht ontvangen."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STOPPING (470//)"
+msgid "Stopping the agent..."
+msgstr "De agent wordt gestopt..."
+
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."
 #~ msgstr "Project toevoegen..."

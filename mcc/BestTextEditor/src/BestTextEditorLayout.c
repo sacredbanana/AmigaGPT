@@ -147,6 +147,8 @@ void rteSetupFonts(struct RTEData *data, Object *obj) {
     data->spaceWidth = data->widths[0][' '];
     if (data->spaceWidth == 0)
         data->spaceWidth = 4;
+    /* the Unicode font follows both font sizes */
+    rteUniSetup(data, obj);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -1037,6 +1039,8 @@ LONG rteGlyphWidth(struct RTEData *data, UWORD style, UWORD glyph) {
         return rteEmojiSize(data, style) + 1;
     case RTE_G_MISSING:
         return rteBoxWidth(data, style);
+    case RTE_G_UNI:
+        return rteUniWidth(data, style, glyph);
     }
     return 0; /* RTE_G_CONT: the cluster's first byte has the width */
 }
@@ -1174,6 +1178,7 @@ void rteLayoutParagraph(struct RTEData *data, ULONG index) {
     LONG x;
     ULONG lastBreak;
     LONG xAtBreak = 0;
+    ULONG prevCp = 0; /* the last visible character, for CJK breaks */
     ULONG chars = 0;
     LONG linesH = 0;
     BOOL noWrap = data->wrapMode == MUIV_TextEditor_WrapMode_NoWrap;
@@ -1239,6 +1244,19 @@ void rteLayoutParagraph(struct RTEData *data, ULONG index) {
             /* a line never breaks inside a character or emoji */
             BOOL inside = (c & 0xc0) == 0x80 ||
                           RTE_G_KIND(rteGlyphAt(p, i)) == RTE_G_CONT;
+            if (!inside) {
+                /* Chinese, Japanese and Korean have no spaces: a line may
+                 * break next to any ideograph, kana or hangul */
+                ULONG cp = c;
+                if (c >= 0x80)
+                    rteDecodeUTF8((CONST_STRPTR)p->text + i, p->len - i, &cp);
+                if (i > lineStart && counts && rteUniBreakBetween(prevCp, cp)) {
+                    lastBreak = i;
+                    xAtBreak = x;
+                }
+                if (counts)
+                    prevCp = cp;
+            }
             if (i > lineStart && !inside &&
                 ((x + w > limit && c != ' ') ||
                                   (data->wrapBorder > 0 &&
@@ -1306,6 +1324,7 @@ void rteLayoutParagraph(struct RTEData *data, ULONG index) {
         x = 0;
         chars = 0;
         lastBreak = (ULONG)-1;
+        prevCp = 0;
     }
     if (p->numLines > 0)
         p->lines[p->numLines - 1].flags |= RTEL_LAST;

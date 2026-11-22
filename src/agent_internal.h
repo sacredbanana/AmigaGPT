@@ -96,10 +96,13 @@ void agentMcpFree(void);
  * FreeVec()
  * @param description receives a sentence about the picture for the model
  * @param savePath a file to write the PNG to as well, or NULL
+ * @param controlWindow AmigaGPT's agent control window, which the
+ * description points out so the model leaves it alone, or NULL
  * @return TRUE if the picture was taken
  **/
 BOOL agentDesktopScreenshot(STRPTR *base64Out, STRPTR description,
-                            ULONG descriptionSize, CONST_STRPTR savePath);
+                            ULONG descriptionSize, CONST_STRPTR savePath,
+                            struct Window *controlWindow);
 
 /**
  * Move the pointer on the front screen and use a mouse button
@@ -107,10 +110,13 @@ BOOL agentDesktopScreenshot(STRPTR *base64Out, STRPTR description,
  * @param button left, right or middle
  * @param x,y the position in pixels of the screenshot picture
  * @param toX,toY where a drag ends
+ * @param controlWindow AmigaGPT's agent control window, moved out of the
+ * way first when the pointer would land on it, or NULL
  * @param error receives the reason on failure
  **/
 BOOL agentDesktopMouse(CONST_STRPTR action, CONST_STRPTR button, LONG x,
-                       LONG y, LONG toX, LONG toY, STRPTR error,
+                       LONG y, LONG toX, LONG toY,
+                       struct Window *controlWindow, STRPTR error,
                        ULONG errorSize);
 
 /**

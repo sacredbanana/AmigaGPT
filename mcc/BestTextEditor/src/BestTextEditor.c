@@ -942,6 +942,7 @@ static IPTR mDispose(struct IClass *cl, Object *obj, Msg msg) {
     struct RTEData *data = INST_DATA(cl, obj);
     rteFreeImages(data);
     rteFreeDocument(data);
+    rteUniFreeTable(data);
     if (data->keywords != NULL)
         FreeVec(data->keywords);
     if (data->inactiveContents != NULL)
@@ -1240,6 +1241,7 @@ static IPTR mCleanup(struct IClass *cl, Object *obj, Msg msg) {
     rteFreeDoubleBuffer(data);
     rteFreeImages(data);
     rteFreeEmojiBitMaps(data, obj);
+    rteUniCleanup(data);
     rteReleasePens(data, obj);
     if (data->ownCodeFont && data->codeFont != NULL)
         CloseFont(data->codeFont);

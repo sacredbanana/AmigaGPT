@@ -36,9 +36,14 @@ VOID ClassExpunge(struct Library *base);
 struct Library *LocaleBase = NULL;
 #if defined(__AMIGAOS4__)
 struct LocaleIFace *ILocale = NULL;
+#else
+struct Library *TTEngineBase = NULL;
 #endif
 
 BOOL ClassInit(UNUSED struct Library *base) {
+#if !defined(__AMIGAOS4__)
+    TTEngineBase = OpenLibrary("ttengine.library", 7);
+#endif
     LocaleBase = OpenLibrary("locale.library", 38);
 #if defined(__AMIGAOS4__)
     if (LocaleBase != NULL &&
@@ -63,6 +68,11 @@ VOID ClassExpunge(UNUSED struct Library *base) {
     if (LocaleBase != NULL)
         CloseLibrary(LocaleBase);
     LocaleBase = NULL;
+#if !defined(__AMIGAOS4__)
+    if (TTEngineBase != NULL)
+        CloseLibrary(TTEngineBase);
+    TTEngineBase = NULL;
+#endif
 }
 
 #if defined(__amigaos4__)

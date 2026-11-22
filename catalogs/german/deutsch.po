@@ -2498,6 +2498,60 @@ msgctxt "STRING_ERROR_PRINT_MEMORY (460//)"
 msgid "Not enough memory to print the conversation"
 msgstr "Nicht genügend Speicher zum Drucken der Konversation"
 
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_TITLE (461//)"
+msgid "AmigaGPT Agent"
+msgstr "AmigaGPT-Agent"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_HEADING (462//)"
+msgid "The agent is controlling your Amiga"
+msgstr "Der Agent steuert Ihren Amiga"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_ACTIVITY_HELP (463//)"
+msgid "What the agent is doing now"
+msgstr "Was der Agent gerade tut"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_MESSAGE_HELP (464//)"
+msgid ""
+"Write to the agent and press Return. It waits while you type and reads your "
+"message after its current step."
+msgstr ""
+"Schreiben Sie dem Agenten und drücken Sie Return. Er wartet, während Sie "
+"tippen, und liest Ihre Nachricht nach seinem aktuellen Schritt."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STOP_HELP (465//)"
+msgid "Stop the agent and bring the AmigaGPT windows back"
+msgstr "Den Agenten stoppen und die AmigaGPT-Fenster zurückholen"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STARTING (466//)"
+msgid "Starting..."
+msgstr "Wird gestartet..."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_WAITING (467//)"
+msgid "Waiting while you write a message..."
+msgstr "Warten, während Sie eine Nachricht schreiben..."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_QUEUED (468//)"
+msgid "Your message will reach the agent after its current step."
+msgstr "Ihre Nachricht erreicht den Agenten nach seinem aktuellen Schritt."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_DELIVERED (469//)"
+msgid "The agent has your message."
+msgstr "Der Agent hat Ihre Nachricht erhalten."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STOPPING (470//)"
+msgid "Stopping the agent..."
+msgstr "Der Agent wird gestoppt..."
+
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."
 #~ msgstr "Projekt hinzufügen..."

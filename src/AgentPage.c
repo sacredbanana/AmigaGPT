@@ -14,6 +14,7 @@
 #include <string.h>
 #include <strings.h>
 #include "agent_internal.h"
+#include "AgentControlWindow.h"
 #include "AgentPage.h"
 #include "AmigaGPTConfig.h"
 #include "gui.h"
@@ -694,18 +695,6 @@ HOOKPROTONHNONP(AgentSendButtonClickedFunc, void) {
 }
 MakeHook(AgentSendButtonClickedHook, AgentSendButtonClickedFunc);
 
-/* Iconifying closes every window of the program, so the agent sees and
- * clicks what is underneath, and the user can still bring it back */
-static void hideApplication(void) {
-    if (app != NULL)
-        set(app, MUIA_Application_Iconified, TRUE);
-}
-
-static void showApplication(void) {
-    if (app != NULL)
-        set(app, MUIA_Application_Iconified, FALSE);
-}
-
 Object *agentPagePromptEditor(void) { return agentInputEditor; }
 
 Object *agentPageTranscriptView(void) { return agentOutput; }
@@ -904,7 +893,9 @@ void addAgentPageActions(void) {
         return;
     createAgentEditorWindow();
     agentSetRequesterWindow(mainWindowObject);
-    agentSetDesktopHooks(hideApplication, showApplication);
+    /* Shown instead of the program's windows while the agent operates the
+     * desktop */
+    createAgentControlWindow();
 
     DoMethod(agentAddProjectButton, MUIM_Notify, MUIA_Pressed, FALSE,
              agentAddProjectButton, 2, MUIM_CallHook, &AgentAddProjectHook);

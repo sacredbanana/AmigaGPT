@@ -28,6 +28,9 @@ struct BubbleGadgets {
 struct PrefsData {
     Object *textFont;
     Object *codeFont;
+    Object *uniEnable;
+    Object *uniFont;
+    STRPTR *uniFamilies; /* ttengine's family list, shown by the Poplist */
     Object *editBack;
     Object *editText;
     Object *readBack;
@@ -40,6 +43,11 @@ struct PrefsData {
 
 /* BestTextEditorPrefs.c */
 void prefsInitStrings(void);
+
+#if !defined(__AMIGAOS4__)
+/* library.c: ttengine.library, to list the TrueType families (optional) */
+extern struct Library *TTEngineBase;
+#endif
 
 /* catalog.c */
 void prefsOpenCatalog(void);

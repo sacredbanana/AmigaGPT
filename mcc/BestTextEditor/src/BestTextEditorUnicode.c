@@ -1,0 +1,755 @@
+/*
+ * BestTextEditor - characters outside the system codeset
+ *
+ * The Amiga font draws every character the system codeset has. A character
+ * it lacks (Japanese, Chinese, Korean, Cyrillic or Greek on a Latin-1
+ * system...) used to be a box; when a TrueType font is at hand it is drawn
+ * with that font instead:
+ *
+ *   AmigaOS 3, MorphOS  ttengine.library, which reads TrueType files itself
+ *                       and takes UTF-32 text. Its fonts are the ones
+ *                       TTManager lists, not the diskfont ones.
+ *   AmigaOS 4           an outline font through diskfont's bullet API
+ *                       (OpenOutlineFont, OT_GlyphCode_32, OT_GlyphMap), so
+ *                       any font FTManager installed works.
+ *
+ * Each such character gets a slot in the object's table (RTEData.uni) and
+ * its glyph in the paragraph becomes RTE_G_UNI | slot. The slot keeps the
+ * code points of the cluster and its advance with the text and the code
+ * font, so layout and cursor movement never call the font engine twice for
+ * the same character. When no font can be opened the slot is drawn and
+ * measured as the usual box.
+ *
+ * Both engines are optional: without ttengine.library (or diskfont V50 on
+ * AmigaOS 4) characters stay boxes as before.
+ */
+#include <exec/memory.h>
+#include <graphics/gfx.h>
+#include <graphics/rastport.h>
+#include <graphics/text.h>
+#include <graphics/view.h>
+#include <intuition/screens.h>
+#include <proto/exec.h>
+#include <proto/graphics.h>
+#include <proto/muimaster.h>
+#include <string.h>
+#include "BestTextEditorPrivate.h"
+
+#if defined(__AMIGAOS4__)
+#include <diskfont/diskfont.h>
+#include <diskfont/diskfonttag.h>
+#include <diskfont/glyph.h>
+#include <diskfont/oterrors.h>
+#include <proto/diskfont.h>
+#else
+#include <libraries/ttengine.h>
+#include <proto/ttengine.h>
+#endif
+
+#if !defined(__AMIGAOS4__)
+/* Opened once for the library in ClassInit() (library.c) */
+struct Library *TTEngineBase = NULL;
+#endif
+
+/*
+ * Fonts tried, in order, after the one the preferences name. ttengine skips
+ * families its database does not have, and "default" is always there; on
+ * AmigaOS 4 these are .otag names in FONTS:. Ideographic scripts look for a
+ * CJK font first, everything else for a proportional font with wide
+ * coverage first, since CJK fonts draw Cyrillic and Greek full width.
+ */
+#if !defined(__AMIGAOS4__)
+static const char *const rteUniFamiliesCJK[] = {
+    "IPAGothic",          "IPAPGothic",       "Noto Sans CJK JP",
+    "Noto Sans CJK SC",   "Noto Sans CJK KR", "Droid Sans Fallback",
+    "Arial Unicode MS",   "DejaVu Sans",      "DejaVu Sans AmiKit",
+    NULL};
+static const char *const rteUniFamiliesOther[] = {
+    "DejaVu Sans",      "DejaVu Sans AmiKit", "Noto Sans",
+    "Arial Unicode MS", "Arial",              "IPAPGothic",
+    "IPAGothic",        "Droid Sans Fallback", NULL};
+#else
+static const char *const rteUniFamiliesCJK[] = {
+    "IPAGothic", "IPAPGothic", "NotoSansCJKjp", "DroidSansFallback",
+    "Arial Unicode MS", "DejaVuSans", "DejaVu Sans", NULL};
+static const char *const rteUniFamiliesOther[] = {
+    "DejaVuSans", "DejaVu Sans", "NotoSans", "Arial Unicode MS", "IPAPGothic",
+    "IPAGothic", "DroidSansFallback", NULL};
+#endif
+
+static BOOL rteUniIsCJK(ULONG c);
+
+/* ------------------------------------------------------------------------ */
+/* Library                                                                   */
+/* ------------------------------------------------------------------------ */
+
+void rteUniInitLibrary(void) {
+#if !defined(__AMIGAOS4__)
+    /* V7 has TT_ObtainFamilyList and the metrics this class relies on */
+    TTEngineBase = OpenLibrary("ttengine.library", 7);
+#endif
+}
+
+void rteUniFreeLibrary(void) {
+#if !defined(__AMIGAOS4__)
+    if (TTEngineBase != NULL)
+        CloseLibrary(TTEngineBase);
+    TTEngineBase = NULL;
+#endif
+}
+
+/** TRUE when an engine exists, so characters are worth giving slots */
+BOOL rteUniAvailable(void) {
+#if defined(__AMIGAOS4__)
+    return DiskfontBase != NULL && DiskfontBase->lib_Version >= 50;
+#else
+    return TTEngineBase != NULL;
+#endif
+}
+
+/* ------------------------------------------------------------------------ */
+/* Slots                                                                     */
+/* ------------------------------------------------------------------------ */
+
+static UWORD rteUniHashOf(const ULONG *cp, ULONG n) {
+    ULONG h = n, i;
+    for (i = 0; i < n; i++)
+        h = h * 31 + cp[i];
+    return (UWORD)((h ^ (h >> 8) ^ (h >> 16)) & (RTE_UNI_HASH - 1));
+}
+
+/**
+ * The glyph for a cluster that nothing else can draw: a slot of the
+ * object's table, or RTE_G_MISSING when there is no engine, the cluster is
+ * an emoji sequence or the table is full.
+ */
+UWORD rteUniLookup(struct RTEData *data, CONST_STRPTR text, ULONG len) {
+    ULONG cp[RTE_UNI_MAXCP];
+    ULONG n = 0, i = 0;
+    UWORD h, s;
+    struct RTEUniGlyph *g;
+
+    if (!rteUniAvailable())
+        return RTE_G_MISSING;
+    while (i < len) {
+        ULONG c;
+        ULONG m = rteDecodeUTF8(text + i, len - i, &c);
+        if (m == 0)
+            break;
+        i += m;
+        /* variation selectors only pick text or emoji presentation */
+        if ((c >= 0xfe00 && c <= 0xfe0f) || (c >= 0xe0100 && c <= 0xe01ef))
+            continue;
+        /* joined emoji sequences and tags need an emoji font */
+        if (c == 0x200d || (c >= 0xe0020 && c <= 0xe007f))
+            return RTE_G_MISSING;
+        if (n == RTE_UNI_MAXCP)
+            break; /* the base and its first marks are drawn */
+        cp[n++] = c;
+    }
+    if (n == 0)
+        return RTE_G_MISSING;
+
+    if (data->uni != NULL) {
+        h = rteUniHashOf(cp, n);
+        for (s = data->uniHash[h]; s != RTE_UNI_NONE; s = data->uni[s].next) {
+            g = &data->uni[s];
+            if (g->n == n && memcmp(g->cp, cp, n * sizeof(ULONG)) == 0)
+                return (UWORD)(RTE_G_UNI | s);
+        }
+    }
+    if (data->uniCount >= RTE_UNI_MAX)
+        return RTE_G_MISSING;
+    if (data->uniCount >= data->uniCap) {
+        UWORD cap = data->uniCap == 0 ? 64 : data->uniCap * 2;
+        struct RTEUniGlyph *t;
+        if (cap > RTE_UNI_MAX)
+            cap = RTE_UNI_MAX;
+        t = AllocVec(cap * sizeof(struct RTEUniGlyph), MEMF_ANY);
+        if (t == NULL)
+            return RTE_G_MISSING;
+        if (data->uni != NULL) {
+            CopyMem(data->uni, t, data->uniCount * sizeof(struct RTEUniGlyph));
+            FreeVec(data->uni);
+        } else {
+            for (i = 0; i < RTE_UNI_HASH; i++)
+                data->uniHash[i] = RTE_UNI_NONE;
+        }
+        data->uni = t;
+        data->uniCap = cap;
+    }
+    h = rteUniHashOf(cp, n);
+    s = data->uniCount++;
+    g = &data->uni[s];
+    memset(g, 0, sizeof(*g));
+    CopyMem(cp, g->cp, n * sizeof(ULONG));
+    g->n = (UBYTE)n;
+    g->set = rteUniIsCJK(cp[0]) ? RTE_UNI_SET_CJK : RTE_UNI_SET_OTHER;
+    g->adv[0] = g->adv[1] = -1;
+    g->font[0] = g->font[1] = RTE_UNI_FONT_UNKNOWN;
+    g->next = data->uniHash[h];
+    data->uniHash[h] = s;
+    return (UWORD)(RTE_G_UNI | s);
+}
+
+void rteUniFreeTable(struct RTEData *data) {
+    if (data->uni != NULL)
+        FreeVec(data->uni);
+    data->uni = NULL;
+    data->uniCount = data->uniCap = 0;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Fonts                                                                     */
+/* ------------------------------------------------------------------------ */
+
+static void rteUniCloseFonts(struct RTEData *data) {
+    UWORD set, size, i;
+    for (set = 0; set < 2; set++) {
+        for (size = 0; size < 2; size++) {
+            for (i = 0; i < RTE_UNI_CHAIN; i++) {
+                struct RTEUniFont *f = &data->uniFonts[set][size][i];
+                if (f->state == RTE_UF_OPEN && f->font != NULL) {
+#if defined(__AMIGAOS4__)
+                    CloseOutlineFont((struct OutlineFont *)f->font, NULL);
+#else
+                    TT_CloseFont(f->font);
+#endif
+                }
+                memset(f, 0, sizeof(*f));
+            }
+        }
+    }
+}
+
+/** The ttengine state of the drawing rastport, before its bitmap goes */
+void rteUniDoneTarget(struct RTEData *data) {
+#if !defined(__AMIGAOS4__)
+    if (data->uniRPUsed && TTEngineBase != NULL)
+        TT_DoneRastPort(&data->uniRP);
+#endif
+    data->uniRPUsed = FALSE;
+}
+
+/**
+ * Called from rteSetupFonts(): the pixel sizes follow the text and the code
+ * font, and the fonts open on first use. Cached advances are dropped.
+ */
+void rteUniSetup(struct RTEData *data, Object *obj) {
+    UWORD i, size0, size1;
+
+    size0 = data->font != NULL ? data->font->tf_YSize : 0;
+    size1 = data->codeFont != NULL ? data->codeFont->tf_YSize : size0;
+    rteUniDoneTarget(data);
+    rteUniCloseFonts(data);
+    data->uniSize[0] = size0;
+    data->uniSize[1] = size1;
+    data->uniColorMap = obj != NULL ? _screen(obj)->ViewPort.ColorMap : NULL;
+    for (i = 0; i < data->uniCount; i++) {
+        data->uni[i].adv[0] = data->uni[i].adv[1] = -1;
+        data->uni[i].font[0] = data->uni[i].font[1] = RTE_UNI_FONT_UNKNOWN;
+    }
+}
+
+void rteUniCleanup(struct RTEData *data) {
+    rteUniDoneTarget(data);
+#if !defined(__AMIGAOS4__)
+    if (data->uniMeasureUsed && TTEngineBase != NULL)
+        TT_DoneRastPort(&data->uniMeasure);
+#endif
+    data->uniMeasureUsed = FALSE;
+    rteUniCloseFonts(data);
+    data->uniSize[0] = data->uniSize[1] = 0;
+    data->uniColorMap = NULL;
+}
+
+#if defined(__AMIGAOS4__)
+/** Open an outline font by name, with or without ".font" and a size */
+static struct OutlineFont *rteUniOpenOutline(CONST_STRPTR spec, UWORD size) {
+    char name[72];
+    ULONG n = 0;
+    struct OutlineFont *olf;
+    struct TagItem tags[3];
+
+    while (spec[n] != '\0' && spec[n] != '/' && n < sizeof(name) - 1) {
+        name[n] = spec[n];
+        n++;
+    }
+    name[n] = '\0';
+    if (n == 0)
+        return NULL;
+    olf = OpenOutlineFont((STRPTR)name, NULL, OFF_OPEN);
+    if (olf == NULL)
+        return NULL;
+    /* at 72 dpi a point is a pixel, so the em is the Amiga font's height */
+    tags[0].ti_Tag = OT_DeviceDPI;
+    tags[0].ti_Data = (72UL << 16) | 72UL;
+    tags[1].ti_Tag = OT_PointHeight;
+    tags[1].ti_Data = (ULONG)size << 16;
+    tags[2].ti_Tag = TAG_END;
+    if (ESetInfoA(&olf->olf_EEngine, tags) != OTERR_Success) {
+        CloseOutlineFont(olf, NULL);
+        return NULL;
+    }
+    return olf;
+}
+#endif
+
+/* ------------------------------------------------------------------------ */
+/* Measuring and drawing                                                     */
+/* ------------------------------------------------------------------------ */
+
+#if !defined(__AMIGAOS4__)
+/** Select the font and UTF-32 text on a rastport ttengine works with */
+static void rteUniPrepare(struct RTEData *data, struct RastPort *rp,
+                          APTR font, BOOL draw) {
+    struct TagItem tags[4];
+    UWORD n = 0;
+    TT_SetFont(rp, font);
+    tags[n].ti_Tag = TT_Encoding;
+    tags[n++].ti_Data = TT_Encoding_UTF32_BE;
+    if (draw && data->uniColorMap != NULL) {
+        /* pens to RGB for antialiasing on true colour screens */
+        tags[n].ti_Tag = TT_ColorMap;
+        tags[n++].ti_Data = (ULONG)data->uniColorMap;
+    }
+    tags[n].ti_Tag = TAG_END;
+    TT_SetAttrsA(rp, tags);
+}
+#endif
+
+#if defined(__AMIGAOS4__)
+/** The 1 bit glyph map of a character, to be released with EReleaseInfo */
+static struct GlyphMap *rteUniGlyphMap(struct OutlineFont *olf, ULONG cp) {
+    struct GlyphMap *gm = NULL;
+    struct TagItem tags[2];
+    tags[0].ti_Tag = cp > 0xffff ? OT_GlyphCode_32 : OT_GlyphCode;
+    tags[0].ti_Data = cp;
+    tags[1].ti_Tag = TAG_END;
+    if (ESetInfoA(&olf->olf_EEngine, tags) != OTERR_Success)
+        return NULL;
+    tags[0].ti_Tag = OT_GlyphMap;
+    tags[0].ti_Data = (ULONG)&gm;
+    if (EObtainInfoA(&olf->olf_EEngine, tags) != OTERR_Success)
+        return NULL;
+    return gm;
+}
+
+static void rteUniReleaseGlyphMap(struct OutlineFont *olf,
+                                  struct GlyphMap *gm) {
+    struct TagItem tags[2];
+    tags[0].ti_Tag = OT_GlyphMap;
+    tags[0].ti_Data = (ULONG)gm;
+    tags[1].ti_Tag = TAG_END;
+    EReleaseInfoA(&olf->olf_EEngine, tags);
+}
+
+/** Advance in whole pixels: glm_Width is a fraction of the em */
+static LONG rteUniGlyphAdvance(struct GlyphMap *gm, UWORD size) {
+    return (LONG)(((LONG)gm->glm_Width * (LONG)size + 0x8000) >> 16);
+}
+#endif
+
+/* ------------------------------------------------------------------------ */
+/* Fallback list                                                             */
+/* ------------------------------------------------------------------------ */
+
+static const char *const *rteUniDefaults(UWORD set) {
+    return set == RTE_UNI_SET_CJK ? rteUniFamiliesCJK : rteUniFamiliesOther;
+}
+
+/** ASCII case-insensitive equality, as ttengine matches family names */
+static BOOL rteUniSameName(CONST_STRPTR a, CONST_STRPTR b) {
+    for (;; a++, b++) {
+        UBYTE ca = *a, cb = *b;
+        if (ca >= 'A' && ca <= 'Z')
+            ca += 32;
+        if (cb >= 'A' && cb <= 'Z')
+            cb += 32;
+        if (ca != cb)
+            return FALSE;
+        if (ca == '\0')
+            return TRUE;
+    }
+}
+
+/**
+ * The font at a place in a set's list: the font the preferences name, then
+ * the defaults, then (ttengine) its "default" family. NULL when the place
+ * is empty or repeats the chosen font.
+ */
+static CONST_STRPTR rteUniChainName(struct RTEData *data, UWORD set, UWORD i) {
+    const char *const *d = rteUniDefaults(set);
+    CONST_STRPTR name = NULL;
+    UWORD n = 0;
+
+    while (d[n] != NULL)
+        n++;
+    if (i == 0)
+        return data->cfgUniFont[0] != '\0' ? (CONST_STRPTR)data->cfgUniFont
+                                            : NULL;
+    if (i - 1 < n)
+        name = (CONST_STRPTR)d[i - 1];
+#if !defined(__AMIGAOS4__)
+    else if (i - 1 == n)
+        name = (CONST_STRPTR) "default";
+#endif
+    if (name != NULL && data->cfgUniFont[0] != '\0' &&
+        rteUniSameName(name, (CONST_STRPTR)data->cfgUniFont))
+        return NULL;
+    return name;
+}
+
+/**
+ * Size and checksum of how a font draws a character. FALSE when the engine
+ * gives nothing for it at all.
+ */
+static BOOL rteUniSignature(APTR font, ULONG cp, UWORD *w, UWORD *h,
+                            ULONG *sum) {
+    ULONG s = 0;
+#if defined(__AMIGAOS4__)
+    struct GlyphMap *gm = rteUniGlyphMap((struct OutlineFont *)font, cp);
+    ULONG y, x;
+    *w = *h = 0;
+    *sum = 0;
+    if (gm == NULL)
+        return FALSE;
+    *w = gm->glm_BlackWidth;
+    *h = gm->glm_BlackHeight;
+    if (gm->glm_BitMap != NULL) {
+        for (y = 0; y < gm->glm_BlackHeight; y++) {
+            UBYTE *row = gm->glm_BitMap +
+                         (gm->glm_BlackTop + y) * gm->glm_BMModulo;
+            for (x = 0; x < gm->glm_BMModulo; x++)
+                s = s * 31 + row[x];
+        }
+    }
+    rteUniReleaseGlyphMap((struct OutlineFont *)font, gm);
+#else
+    struct TagItem tags[3];
+    struct TT_Pixmap *pm;
+    ULONG i, n;
+    tags[0].ti_Tag = TT_Encoding;
+    tags[0].ti_Data = TT_Encoding_UTF32_BE;
+    tags[1].ti_Tag = TT_Antialias;
+    tags[1].ti_Data = TT_Antialias_Off;
+    tags[2].ti_Tag = TAG_END;
+    *w = *h = 0;
+    *sum = 0;
+    pm = TT_GetPixmapA(font, &cp, 1, tags);
+    if (pm == NULL)
+        return TRUE; /* nothing to draw, such as a space */
+    *w = (UWORD)pm->ttp_Width;
+    *h = (UWORD)pm->ttp_Height;
+    n = pm->ttp_Width * pm->ttp_Height;
+    for (i = 0; i < n; i++)
+        s = s * 31 + pm->ttp_Data[i];
+    TT_FreePixmap(pm);
+#endif
+    *sum = s;
+    return TRUE;
+}
+
+/** Fonts are shared by the two sizes when they are the same */
+static UWORD rteUniSizeSlot(struct RTEData *data, UWORD which) {
+    return which == 1 && data->uniSize[1] == data->uniSize[0] ? 0 : which;
+}
+
+/** A font of a set's list at a size, opened the first time it is needed */
+static struct RTEUniFont *rteUniChainFont(struct RTEData *data, UWORD set,
+                                          UWORD size, UWORD i) {
+    struct RTEUniFont *f = &data->uniFonts[set][size][i];
+    CONST_STRPTR name;
+    UWORD px = data->uniSize[size];
+
+    if (f->state != RTE_UF_UNTRIED)
+        return f;
+    f->state = RTE_UF_FAILED;
+    name = rteUniChainName(data, set, i);
+    if (name == NULL || px == 0)
+        return f;
+#if defined(__AMIGAOS4__)
+    f->font = rteUniOpenOutline(name, px);
+#else
+    {
+        STRPTR families[2];
+        struct TagItem tags[3];
+        families[0] = (STRPTR)name;
+        families[1] = NULL;
+        tags[0].ti_Tag = TT_FamilyTable;
+        tags[0].ti_Data = (ULONG)families;
+        tags[1].ti_Tag = TT_FontSize;
+        tags[1].ti_Data = px;
+        tags[2].ti_Tag = TAG_END;
+        f->font = TT_OpenFontA(tags);
+    }
+#endif
+    if (f->font == NULL)
+        return f;
+    /* U+FFFF is never mapped, so it shows the font's missing glyph */
+    rteUniSignature(f->font, 0xffff, &f->ndW, &f->ndH, &f->ndSum);
+    f->state = RTE_UF_OPEN;
+    return f;
+}
+
+/**
+ * The place in its set's list of the first font that has a slot's
+ * character, or RTE_UNI_FONT_NONE. Decided once per size.
+ */
+static UBYTE rteUniPick(struct RTEData *data, struct RTEUniGlyph *g,
+                        UWORD which) {
+    UWORD size = rteUniSizeSlot(data, which);
+    UWORD i;
+
+    if (g->font[which] != RTE_UNI_FONT_UNKNOWN)
+        return g->font[which];
+    g->font[which] = RTE_UNI_FONT_NONE;
+    if (!data->cfgUniEnabled || !rteUniAvailable() ||
+        data->uniSize[which] == 0)
+        return g->font[which];
+    for (i = 0; i < RTE_UNI_CHAIN; i++) {
+        struct RTEUniFont *f = rteUniChainFont(data, g->set, size, i);
+        UWORD w, h;
+        ULONG sum;
+        if (f->state != RTE_UF_OPEN)
+            continue;
+        if (!rteUniSignature(f->font, g->cp[0], &w, &h, &sum))
+            continue;
+        if (w == f->ndW && h == f->ndH && sum == f->ndSum)
+            continue; /* its missing glyph box */
+        g->font[which] = (UBYTE)i;
+        break;
+    }
+    return g->font[which];
+}
+
+/** The engine font that draws a slot at a size, or NULL for the box */
+static APTR rteUniFontFor(struct RTEData *data, struct RTEUniGlyph *g,
+                          UWORD which) {
+    UBYTE i = rteUniPick(data, g, which);
+    if (i == RTE_UNI_FONT_NONE)
+        return NULL;
+    return data->uniFonts[g->set][rteUniSizeSlot(data, which)][i].font;
+}
+
+/** Which of the two fonts a style uses */
+static UWORD rteUniWhich(UWORD style) {
+    return (style & (RTE_S_CODE | RTE_S_CODEFONT)) ? 1 : 0;
+}
+
+/** Pixel advance of a slot, measured once per font */
+static LONG rteUniAdvance(struct RTEData *data, UWORD slot, UWORD which) {
+    struct RTEUniGlyph *g = &data->uni[slot];
+    APTR font;
+    LONG w = 0;
+
+    if (g->adv[which] >= 0)
+        return g->adv[which];
+    font = rteUniFontFor(data, g, which);
+    if (font == NULL)
+        return -1;
+#if defined(__AMIGAOS4__)
+    {
+        UWORD i;
+        for (i = 0; i < g->n; i++) {
+            struct GlyphMap *gm = rteUniGlyphMap(font, g->cp[i]);
+            if (gm != NULL) {
+                w += rteUniGlyphAdvance(gm, data->uniSize[which]);
+                rteUniReleaseGlyphMap(font, gm);
+            }
+        }
+    }
+#else
+    if (!data->uniMeasureUsed) {
+        InitRastPort(&data->uniMeasure);
+        data->uniMeasureUsed = TRUE;
+    }
+    rteUniPrepare(data, &data->uniMeasure, font, FALSE);
+    w = (LONG)TT_TextLength(&data->uniMeasure, g->cp, g->n);
+#endif
+    if (w <= 0)
+        w = data->uniSize[which] / 2 + 1;
+    if (w > 0x7fff)
+        w = 0x7fff;
+    g->adv[which] = (WORD)w;
+    return w;
+}
+
+/** Width of an RTE_G_UNI glyph: its advance, or the box when no font */
+LONG rteUniWidth(struct RTEData *data, UWORD style, UWORD glyph) {
+    UWORD slot = RTE_G_VALUE(glyph);
+    LONG w;
+
+    if (slot >= data->uniCount || !data->setup)
+        return rteBoxWidth(data, style);
+    w = rteUniAdvance(data, slot, rteUniWhich(style));
+    if (w < 0)
+        return rteBoxWidth(data, style);
+    /* bold is smeared one pixel to the right, as graphics.library does */
+    if (style & RTE_S_BOLD)
+        w++;
+    return w;
+}
+
+#if defined(__AMIGAOS4__)
+/** Draw a 1 bit glyph map with its pen at (x, baseY), clipped */
+static void rteUniBlitGlyph(struct RastPort *rp, struct GlyphMap *gm, LONG x,
+                            LONG baseY, LONG clipL, LONG clipT, LONG clipR,
+                            LONG clipB) {
+    LONG dx = x - gm->glm_X0 + gm->glm_BlackLeft;
+    LONG dy = baseY - gm->glm_Y0 + gm->glm_BlackTop;
+    LONG w = gm->glm_BlackWidth, h = gm->glm_BlackHeight;
+    LONG sx = gm->glm_BlackLeft, sy = gm->glm_BlackTop;
+    UBYTE *src;
+
+    if (gm->glm_BitMap == NULL || w <= 0 || h <= 0)
+        return;
+    if (dx < clipL) {
+        sx += clipL - dx;
+        w -= clipL - dx;
+        dx = clipL;
+    }
+    if (dy < clipT) {
+        sy += clipT - dy;
+        h -= clipT - dy;
+        dy = clipT;
+    }
+    if (dx + w - 1 > clipR)
+        w = clipR - dx + 1;
+    if (dy + h - 1 > clipB)
+        h = clipB - dy + 1;
+    if (w <= 0 || h <= 0)
+        return;
+    /* BltTemplate wants a word aligned start and a bit offset of 0..15 */
+    src = gm->glm_BitMap + sy * gm->glm_BMModulo + (sx >> 4) * 2;
+    BltTemplate((PLANEPTR)src, sx & 15, gm->glm_BMModulo, rp, dx, dy, w, h);
+}
+#endif
+
+/**
+ * Draw an RTE_G_UNI glyph with its pen at x on the baseline.
+ * @return FALSE when there is no font, so the caller draws the box
+ */
+BOOL rteUniDraw(struct RTEData *data, struct RastPort *rp, UWORD style,
+                UWORD glyph, LONG x, LONG baseY, LONG pen, LONG clipL,
+                LONG clipT, LONG clipR, LONG clipB) {
+    UWORD slot = RTE_G_VALUE(glyph);
+    UWORD which = rteUniWhich(style);
+    struct RTEUniGlyph *g;
+    APTR font;
+    LONG adv, pass, passes = (style & RTE_S_BOLD) ? 2 : 1;
+
+    if (slot >= data->uniCount || !data->setup)
+        return FALSE;
+    g = &data->uni[slot];
+    font = rteUniFontFor(data, g, which);
+    if (font == NULL || (adv = rteUniAdvance(data, slot, which)) < 0)
+        return FALSE;
+    /* nothing of it shows: done */
+    if (x > clipR || x + adv + passes <= clipL)
+        return TRUE;
+
+#if defined(__AMIGAOS4__)
+    SetAPen(rp, pen);
+    SetDrMd(rp, JAM1);
+    for (pass = 0; pass < passes; pass++) {
+        LONG cx = x + pass;
+        UWORD i;
+        for (i = 0; i < g->n; i++) {
+            struct GlyphMap *gm = rteUniGlyphMap(font, g->cp[i]);
+            if (gm == NULL)
+                continue;
+            rteUniBlitGlyph(rp, gm, cx, baseY, clipL, clipT, clipR, clipB);
+            cx += rteUniGlyphAdvance(gm, data->uniSize[which]);
+            rteUniReleaseGlyphMap(font, gm);
+        }
+    }
+#else
+    /* ttengine keeps state per rastport, so it draws on a copy of the
+     * target that belongs to this object (the window's rastport is shared
+     * with every other gadget). The copy keeps the target's layer, so
+     * MUI's clip region still applies. */
+    if (data->uniRPUsed && data->uniRP.BitMap != rp->BitMap)
+        rteUniDoneTarget(data);
+    data->uniRP = *rp;
+    data->uniRPUsed = TRUE;
+    SetAPen(&data->uniRP, pen);
+    SetDrMd(&data->uniRP, JAM1);
+    rteUniPrepare(data, &data->uniRP, font, TRUE);
+    if (rp->Layer == NULL) {
+        /* The double buffer has no layer, so nothing clips there: the
+         * glyph must stay inside the spare rows and columns around the
+         * band, or it would write outside the bitmap */
+        struct TextExtent te;
+        TT_TextExtent(&data->uniRP, g->cp, (WORD)g->n, &te);
+        if (x + te.te_Extent.MinX < clipL - RTE_DB_MARGIN ||
+            x + te.te_Extent.MaxX + passes > clipR + RTE_DB_MARGIN ||
+            baseY + te.te_Extent.MinY < clipT - RTE_DB_VMARGIN ||
+            baseY + te.te_Extent.MaxY > clipB + RTE_DB_VMARGIN)
+            return FALSE;
+    }
+    for (pass = 0; pass < passes; pass++) {
+        Move(&data->uniRP, x + pass, baseY);
+        TT_Text(&data->uniRP, g->cp, g->n);
+    }
+#endif
+    return TRUE;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Line breaking                                                             */
+/* ------------------------------------------------------------------------ */
+
+/* Ideographic scripts break between any two characters */
+static BOOL rteUniIsCJK(ULONG c) {
+    return (c >= 0x1100 && c <= 0x11ff) ||   /* Hangul Jamo */
+           (c >= 0x2e80 && c <= 0x9fff) ||   /* radicals, CJK symbols and
+                                                punctuation, kana, Bopomofo,
+                                                CJK ideographs */
+           (c >= 0xa000 && c <= 0xa4cf) ||   /* Yi */
+           (c >= 0xac00 && c <= 0xd7af) ||   /* Hangul syllables */
+           (c >= 0xf900 && c <= 0xfaff) ||   /* compatibility ideographs */
+           (c >= 0xfe30 && c <= 0xfe4f) ||   /* compatibility forms */
+           (c >= 0xff00 && c <= 0xffef) ||   /* full and half width forms */
+           (c >= 0x20000 && c <= 0x3fffd);   /* supplementary ideographs */
+}
+
+/* Kinsoku: characters that never start a line ... */
+static const UWORD rteNoStart[] = {
+    0x3001, 0x3002, 0xff0c, 0xff0e, 0x30fb, 0xff1a, 0xff1b, 0xff1f, 0xff01,
+    0x309b, 0x309c, 0x30fd, 0x30fe, 0x309d, 0x309e, 0x3005, 0x30fc, 0x300d,
+    0x300f, 0xff09, 0x3015, 0xff3d, 0xff5d, 0x3009, 0x300b, 0x3011, 0x3019,
+    0x3017, 0x301f, 0x2019, 0x201d, 0x3041, 0x3043, 0x3045, 0x3047, 0x3049,
+    0x3063, 0x3083, 0x3085, 0x3087, 0x308e, 0x30a1, 0x30a3, 0x30a5, 0x30a7,
+    0x30a9, 0x30c3, 0x30e3, 0x30e5, 0x30e7, 0x30ee, 0x30f5, 0x30f6, 0x2026,
+    0x2025, 0xff64, 0xff61, 0xff63, ')',    ']',    '}',    ',',    '.',
+    '!',    '?',    ':',    ';',    0};
+
+/* ... and characters that never end one */
+static const UWORD rteNoEnd[] = {
+    0x300c, 0x300e, 0xff08, 0x3014, 0xff3b, 0xff5b, 0x3008, 0x300a, 0x3010,
+    0x3018, 0x3016, 0x301d, 0x2018, 0x201c, 0xff62, '(',    '[',    '{',
+    0};
+
+static BOOL rteUniInList(const UWORD *list, ULONG c) {
+    if (c > 0xffff)
+        return FALSE;
+    while (*list != 0) {
+        if (*list++ == c)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+/**
+ * TRUE when a soft line break may go between two characters that have no
+ * space between them: next to an ideograph, kana or hangul, unless kinsoku
+ * forbids it
+ */
+BOOL rteUniBreakBetween(ULONG prev, ULONG cp) {
+    if (prev == 0 || prev == ' ' || cp == ' ')
+        return FALSE;
+    if (!rteUniIsCJK(prev) && !rteUniIsCJK(cp))
+        return FALSE;
+    return !rteUniInList(rteNoStart, cp) && !rteUniInList(rteNoEnd, prev);
+}

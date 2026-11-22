@@ -6,6 +6,7 @@
 #include "AmigaGPTConfig.h"
 
 struct json_object;
+struct Window;
 
 /**
  * Agent mode: the model works towards a goal by calling tools (AmigaDOS
@@ -113,10 +114,45 @@ void agentShutdown(void);
 void agentSetRequesterWindow(APTR windowObject);
 
 /**
- * How the program gets its own windows out of the way while the agent looks
- * at and operates the desktop, and brings them back. Either may be NULL.
+ * What agentDesktopHooks.beforeInput tells the agent
  **/
-void agentSetDesktopHooks(void (*hide)(void), void (*show)(void));
+typedef enum {
+    AGENT_INPUT_GO = 0,  /* go ahead */
+    AGENT_INPUT_STOPPED, /* the user stopped the agent */
+    AGENT_INPUT_NO_FOCUS /* keys would reach the control window: no other
+                            window has the input focus */
+} AgentInputState;
+
+/**
+ * How the program steps aside while the agent looks at and operates the
+ * desktop, and lets the user follow, talk to and stop it. Any member may be
+ * NULL.
+ **/
+struct AgentDesktopHooks {
+    /* Desktop control starts: put the program's windows away and show the
+     * control window */
+    void (*begin)(void);
+    /* Desktop control ends: close the control window and bring the
+     * program's windows back */
+    void (*end)(void);
+    /* What the agent is doing now, in UTF-8 */
+    void (*activity)(CONST_STRPTR text);
+    /* Before the agent clicks (keyboard FALSE) or types (TRUE). It waits
+     * while the user is writing a message in the control window */
+    AgentInputState (*beforeInput)(BOOL keyboard);
+    /* After the agent clicked or typed */
+    void (*afterInput)(void);
+    /* The control window, which the agent keeps clear of, or NULL */
+    struct Window *(*controlWindow)(void);
+    /* A message the user wrote while the agent was working, in UTF-8, or
+     * NULL. Free it with FreeVec() */
+    STRPTR (*takeMessage)(void);
+};
+
+/**
+ * Set the desktop hooks. NULL removes them. The structure is copied.
+ **/
+void agentSetDesktopHooks(const struct AgentDesktopHooks *hooks);
 
 AgentApprovalMode agentGetApprovalMode(void);
 void agentSetApprovalMode(AgentApprovalMode mode);

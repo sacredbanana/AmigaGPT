@@ -2472,6 +2472,60 @@ msgctxt "STRING_ERROR_PRINT_MEMORY (460//)"
 msgid "Not enough memory to print the conversation"
 msgstr "No hay suficiente memoria para imprimir la conversación"
 
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_TITLE (461//)"
+msgid "AmigaGPT Agent"
+msgstr "Agente de AmigaGPT"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_HEADING (462//)"
+msgid "The agent is controlling your Amiga"
+msgstr "El agente está controlando su Amiga"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_ACTIVITY_HELP (463//)"
+msgid "What the agent is doing now"
+msgstr "Lo que el agente está haciendo ahora"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_MESSAGE_HELP (464//)"
+msgid ""
+"Write to the agent and press Return. It waits while you type and reads your "
+"message after its current step."
+msgstr ""
+"Escriba al agente y pulse Return. Espera mientras usted escribe y lee su "
+"mensaje al terminar el paso actual."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STOP_HELP (465//)"
+msgid "Stop the agent and bring the AmigaGPT windows back"
+msgstr "Detener el agente y recuperar las ventanas de AmigaGPT"
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STARTING (466//)"
+msgid "Starting..."
+msgstr "Iniciando..."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_WAITING (467//)"
+msgid "Waiting while you write a message..."
+msgstr "Esperando mientras escribe un mensaje..."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_QUEUED (468//)"
+msgid "Your message will reach the agent after its current step."
+msgstr "Su mensaje llegará al agente al terminar su paso actual."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_DELIVERED (469//)"
+msgid "The agent has your message."
+msgstr "El agente ha recibido su mensaje."
+
+#: src/AgentControlWindow.c
+msgctxt "STRING_AGENT_CONTROL_STOPPING (470//)"
+msgid "Stopping the agent..."
+msgstr "Deteniendo el agente..."
+
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."
 #~ msgstr "Añadir proyecto..."

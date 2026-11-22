@@ -169,3 +169,18 @@ msgstr "Tekst"
 msgctxt "MCP_TEXT_PEN_HELP (30//)"
 msgid "MUI's text pen is changed to black or white where it would be hard to read on the background. Any other color is used as chosen."
 msgstr "Kolor tekstu MUI jest zmieniany na czarny lub biały tam, gdzie byłby trudny do odczytania na tle. Każdy inny kolor jest używany tak, jak został wybrany."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_UNICODE_FONT (31//)"
+msgid "Unicode font"
+msgstr "Czcionka Unicode"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_UNICODE_FONT_HELP (32//)"
+msgid "TrueType font for the characters the text font does not have, such as Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is installed."
+msgstr "Czcionka TrueType dla znaków, których nie ma czcionka tekstu, np. japońskich, chińskich, koreańskich lub cyrylicy. Pozostaw puste, aby użyć jednej z zainstalowanych."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_UNICODE_ENABLE (33//)"
+msgid "Draw missing characters with the Unicode font"
+msgstr "Rysuj brakujące znaki czcionką Unicode"

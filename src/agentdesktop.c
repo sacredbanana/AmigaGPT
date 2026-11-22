@@ -101,6 +101,86 @@ static BOOL frontScreenGeometry(struct DesktopGeometry *geometry) {
 }
 
 /* ------------------------------------------------------------------------
+ * AmigaGPT's control window
+ * ---------------------------------------------------------------------- */
+
+/* Where the control window is on the front screen, or FALSE when it is on
+ * another screen */
+static BOOL controlWindowBox(struct Window *window,
+                             const struct DesktopGeometry *geometry,
+                             LONG *left, LONG *top, LONG *width,
+                             LONG *height) {
+    ULONG lock;
+    BOOL onFront;
+    if (window == NULL)
+        return FALSE;
+    lock = LockIBase(0);
+    onFront = window->WScreen == geometry->screen;
+    *left = window->LeftEdge;
+    *top = window->TopEdge;
+    *width = window->Width;
+    *height = window->Height;
+    UnlockIBase(lock);
+    return onFront && *width > 0 && *height > 0;
+}
+
+static BOOL insideBox(LONG x, LONG y, LONG left, LONG top, LONG width,
+                      LONG height) {
+    return x >= left && x < left + width && y >= top && y < top + height;
+}
+
+/* Move the control window to a corner of the screen where neither point
+ * is, so the pointer reaches what is underneath it */
+static void moveControlWindowAside(struct Window *window,
+                                   const struct DesktopGeometry *geometry,
+                                   LONG x1, LONG y1, LONG x2, LONG y2) {
+    LONG left, top, width, height;
+    LONG candidates[4][2];
+    LONG margin = 4;
+    LONG barBottom = geometry->screen->BarHeight + 1 + margin;
+    LONG right, bottom;
+    ULONG i;
+    LONG tick;
+
+    if (!controlWindowBox(window, geometry, &left, &top, &width, &height))
+        return;
+    if (!insideBox(x1, y1, left, top, width, height) &&
+        !insideBox(x2, y2, left, top, width, height))
+        return;
+    right = (LONG)geometry->screenWidth - width - margin;
+    bottom = (LONG)geometry->screenHeight - height - margin;
+    if (right < 0)
+        right = 0;
+    if (bottom < 0)
+        bottom = 0;
+    candidates[0][0] = right;
+    candidates[0][1] = barBottom;
+    candidates[1][0] = margin;
+    candidates[1][1] = barBottom;
+    candidates[2][0] = margin;
+    candidates[2][1] = bottom;
+    candidates[3][0] = right;
+    candidates[3][1] = bottom;
+    for (i = 0; i < 4; i++) {
+        LONG l = candidates[i][0];
+        LONG t = candidates[i][1];
+        if (insideBox(x1, y1, l, t, width, height) ||
+            insideBox(x2, y2, l, t, width, height))
+            continue;
+        ChangeWindowBox(window, (WORD)l, (WORD)t, (WORD)width, (WORD)height);
+        /* The move happens when Intuition next handles input, so wait for
+         * it, then give the windows underneath time to redraw */
+        for (tick = 0; tick < 25; tick++) {
+            if (window->LeftEdge == l && window->TopEdge == t)
+                break;
+            Delay(1);
+        }
+        Delay(10);
+        return;
+    }
+}
+
+/* ------------------------------------------------------------------------
  * Screenshot
  * ---------------------------------------------------------------------- */
 
@@ -235,7 +315,8 @@ static void readScreenRow(struct Screen *screen, ULONG y, ULONG width,
 }
 
 BOOL agentDesktopScreenshot(STRPTR *base64Out, STRPTR description,
-                            ULONG descriptionSize, CONST_STRPTR savePath) {
+                            ULONG descriptionSize, CONST_STRPTR savePath,
+                            struct Window *controlWindow) {
     struct DesktopGeometry geometry;
     UBYTE *row = NULL;
     UBYTE *scanlines = NULL;
@@ -368,6 +449,31 @@ BOOL agentDesktopScreenshot(STRPTR *base64Out, STRPTR description,
                      "counted from the top left corner.",
                      geometry.screenWidth, geometry.screenHeight,
                      geometry.imageWidth, geometry.imageHeight);
+        if (ok && description != NULL) {
+            LONG left, top, width, height;
+            if (controlWindowBox(controlWindow, &geometry, &left, &top,
+                                 &width, &height)) {
+                ULONG used = strlen(description);
+                /* The same rounding as the picture, so the numbers match
+                 * what the model sees */
+                LONG x1 = (LONG)(((unsigned long long)left << 16) /
+                                 geometry.scale);
+                LONG y1 = (LONG)(((unsigned long long)top << 16) /
+                                 geometry.scale);
+                LONG x2 = (LONG)(((unsigned long long)(left + width) << 16) /
+                                 geometry.scale);
+                LONG y2 = (LONG)(((unsigned long long)(top + height) << 16) /
+                                 geometry.scale);
+                snprintf(description + used, descriptionSize - used,
+                         " The small window from %ld,%ld to %ld,%ld in the "
+                         "picture is AmigaGPT's agent control window, where "
+                         "the user can send you a message or stop you. Leave "
+                         "it alone: do not click, drag or type into it. If "
+                         "it covers something you need, click there anyway "
+                         "and it moves out of the way first.",
+                         x1, y1, x2, y2);
+            }
+        }
         FreeVec(png);
     }
     if (row != NULL)
@@ -462,7 +568,8 @@ static void mouseButton(struct InputDevice *device, UWORD code, BOOL down,
 }
 
 BOOL agentDesktopMouse(CONST_STRPTR action, CONST_STRPTR button, LONG x,
-                       LONG y, LONG toX, LONG toY, STRPTR error,
+                       LONG y, LONG toX, LONG toY,
+                       struct Window *controlWindow, STRPTR error,
                        ULONG errorSize) {
     struct DesktopGeometry geometry;
     struct InputDevice device;
@@ -515,6 +622,14 @@ BOOL agentDesktopMouse(CONST_STRPTR action, CONST_STRPTR button, LONG x,
     screenToY = (LONG)((((unsigned long long)toY * geometry.scale) +
                         geometry.scale / 2) >>
                        16);
+
+    /* The pointer must reach what is under AmigaGPT's control window, not
+     * the window itself */
+    moveControlWindowAside(controlWindow, &geometry, screenX, screenY,
+                           strcasecmp(action, "drag") == 0 ? screenToX
+                                                           : screenX,
+                           strcasecmp(action, "drag") == 0 ? screenToY
+                                                           : screenY);
 
     if (!openInputDevice(&device)) {
         closeInputDevice(&device);

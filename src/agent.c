@@ -201,8 +201,7 @@ static APTR requesterWindow = NULL;
 static UBYTE effectiveModelBuffer[256];
 static ULONG commandCounter = 0;
 static BOOL agentRunning = FALSE;
-static void (*desktopHideHook)(void) = NULL;
-static void (*desktopShowHook)(void) = NULL;
+static struct AgentDesktopHooks desktopHooks;
 static BOOL desktopHidden = FALSE;
 /* -1 until checked, then whether the host tools are installed and work */
 static LONG hostToolsState = -1;
@@ -596,27 +595,76 @@ void agentSetRequesterWindow(APTR windowObject) {
     requesterWindow = windowObject;
 }
 
-void agentSetDesktopHooks(void (*hide)(void), void (*show)(void)) {
-    desktopHideHook = hide;
-    desktopShowHook = show;
+void agentSetDesktopHooks(const struct AgentDesktopHooks *hooks) {
+    if (hooks != NULL)
+        desktopHooks = *hooks;
+    else
+        memset(&desktopHooks, 0, sizeof(desktopHooks));
 }
 
 /* Get this program's windows out of the way before the desktop is looked
- * at or operated */
+ * at or operated, and show the control window instead */
 static void hideForDesktop(void) {
-    if (desktopHidden || desktopHideHook == NULL)
+    if (desktopHidden || desktopHooks.begin == NULL)
         return;
-    desktopHideHook();
+    desktopHooks.begin();
     desktopHidden = TRUE;
     /* Let the screen redraw what was underneath */
     Delay(40);
 }
 
 static void showAfterDesktop(void) {
-    if (!desktopHidden || desktopShowHook == NULL)
+    if (!desktopHidden || desktopHooks.end == NULL)
         return;
-    desktopShowHook();
+    desktopHooks.end();
     desktopHidden = FALSE;
+}
+
+/* Tell the control window what the agent is doing */
+static void desktopActivity(CONST_STRPTR text) {
+    if (desktopHooks.activity != NULL && text != NULL && text[0] != '\0')
+        desktopHooks.activity(text);
+}
+
+static struct Window *desktopControlWindow(void) {
+    return desktopHidden && desktopHooks.controlWindow != NULL
+               ? desktopHooks.controlWindow()
+               : NULL;
+}
+
+static AgentInputState desktopBeforeInput(BOOL keyboard) {
+    if (desktopHooks.beforeInput == NULL)
+        return isRequestCancelled() ? AGENT_INPUT_STOPPED : AGENT_INPUT_GO;
+    return desktopHooks.beforeInput(keyboard);
+}
+
+static void desktopAfterInput(void) {
+    if (desktopHooks.afterInput != NULL)
+        desktopHooks.afterInput();
+}
+
+/* What the user wrote in the control window while the agent worked, UTF-8,
+ * or NULL. Free it with FreeVec() */
+static STRPTR takeUserMessage(void) {
+    STRPTR message;
+    if (desktopHooks.takeMessage == NULL)
+        return NULL;
+    message = desktopHooks.takeMessage();
+    if (message != NULL && message[0] == '\0') {
+        FreeVec(message);
+        message = NULL;
+    }
+    return message;
+}
+
+static STRPTR inputRefused(AgentInputState state, BOOL *isError) {
+    *isError = TRUE;
+    if (state == AGENT_INPUT_NO_FOCUS)
+        return agentDuplicate(
+            "Error: no window has the input focus, so the keys would go to "
+            "AmigaGPT's control window. Click the window you want to type "
+            "into first, then try again.");
+    return agentDuplicate("The user stopped the agent.");
 }
 
 AgentApprovalMode agentGetApprovalMode(void) {
@@ -2118,7 +2166,7 @@ static STRPTR toolHostCommand(struct json_object *arguments, BOOL *isError) {
 
 static STRPTR toolScreenshot(struct json_object *arguments, BOOL *isError) {
     UBYTE path[AGENT_PATH_LENGTH];
-    UBYTE description[320];
+    UBYTE description[768];
     CONST_STRPTR pathArgument = jsonString(arguments, "path");
     STRPTR image = NULL;
 
@@ -2129,7 +2177,8 @@ static STRPTR toolScreenshot(struct json_object *arguments, BOOL *isError) {
     }
     hideForDesktop();
     if (!agentDesktopScreenshot(&image, description, sizeof(description),
-                                path[0] != '\0' ? (CONST_STRPTR)path : NULL)) {
+                                path[0] != '\0' ? (CONST_STRPTR)path : NULL,
+                                desktopControlWindow())) {
         *isError = TRUE;
         return agentDuplicate("Error: the screen could not be captured.");
     }
@@ -2152,12 +2201,19 @@ static STRPTR toolMouse(struct json_object *arguments, BOOL *isError) {
     UBYTE error[256];
     LONG x = jsonInteger(arguments, "x", -1);
     LONG y = jsonInteger(arguments, "y", -1);
+    AgentInputState state;
+    BOOL ok;
     hideForDesktop();
-    if (!agentDesktopMouse(jsonString(arguments, "action"),
+    state = desktopBeforeInput(FALSE);
+    if (state != AGENT_INPUT_GO)
+        return inputRefused(state, isError);
+    ok = agentDesktopMouse(jsonString(arguments, "action"),
                            jsonString(arguments, "button"), x, y,
                            jsonInteger(arguments, "to_x", x),
-                           jsonInteger(arguments, "to_y", y), error,
-                           sizeof(error))) {
+                           jsonInteger(arguments, "to_y", y),
+                           desktopControlWindow(), error, sizeof(error));
+    desktopAfterInput();
+    if (!ok) {
         *isError = TRUE;
         return agentDuplicate(error);
     }
@@ -2181,6 +2237,7 @@ static STRPTR toolKeyboard(struct json_object *arguments, BOOL *isError) {
     STRPTR text = textUtf8[0] != '\0' ? agentToLocal(textUtf8) : NULL;
     UWORD qualifiers = 0;
     ULONG i, j;
+    AgentInputState state;
     BOOL ok;
 
     if (text == NULL && key[0] == '\0') {
@@ -2199,9 +2256,16 @@ static STRPTR toolKeyboard(struct json_object *arguments, BOOL *isError) {
         }
     }
     hideForDesktop();
+    state = desktopBeforeInput(TRUE);
+    if (state != AGENT_INPUT_GO) {
+        if (text != NULL)
+            FreeVec(text);
+        return inputRefused(state, isError);
+    }
     ok = agentDesktopKeyboard(text, key, qualifiers,
                               jsonInteger(arguments, "repeat", 1), error,
                               sizeof(error));
+    desktopAfterInput();
     if (text != NULL)
         FreeVec(text);
     if (!ok) {
@@ -2840,6 +2904,8 @@ static STRPTR runLoop(struct json_object *items, CONST_STRPTR system,
             finalText = agentDuplicate(text);
             if (output != NULL && !isSubagent)
                 output(AGENT_OUTPUT_REPLY, text);
+            if (!isSubagent)
+                desktopActivity(text);
         }
 
         if (!json_object_object_get_ex(assistant, "calls", &calls))
@@ -2848,6 +2914,24 @@ static STRPTR runLoop(struct json_object *items, CONST_STRPTR system,
         if (callCount == 0) {
             if (paused)
                 continue;
+            /* The user wrote to the agent while it was finishing: that is
+             * the next turn, so it carries on */
+            if (!isSubagent && !isRequestCancelled()) {
+                STRPTR message = takeUserMessage();
+                if (message != NULL) {
+                    struct json_object *user = json_object_new_object();
+                    json_object_object_add(user, "type",
+                                           json_object_new_string("user"));
+                    json_object_object_add(user, "text",
+                                           json_object_new_string(message));
+                    json_object_array_add(items, user);
+                    if (output != NULL)
+                        output(AGENT_OUTPUT_USER, message);
+                    FreeVec(message);
+                    saveSession();
+                    continue;
+                }
+            }
             *okOut = TRUE;
             return finalText;
         }
@@ -2866,6 +2950,7 @@ static STRPTR runLoop(struct json_object *items, CONST_STRPTR system,
                 STRPTR line = toolCallLine(name, arguments, isSubagent);
                 if (output != NULL && line != NULL)
                     output(AGENT_OUTPUT_TOOL, line);
+                desktopActivity(line);
                 if (isSubagent && subagentSteps != NULL && line != NULL)
                     json_object_array_add(subagentSteps,
                                           json_object_new_string(line));
@@ -2934,6 +3019,33 @@ static STRPTR runLoop(struct json_object *items, CONST_STRPTR system,
         }
         toolItem = json_object_new_object();
         json_object_object_add(toolItem, "type", json_object_new_string("tool"));
+        /* A message the user wrote meanwhile goes to the model with the
+         * results, since a turn of its own would break the tool exchange in
+         * some of the wire formats */
+        if (!isSubagent && callCount > 0 && !isRequestCancelled()) {
+            STRPTR message = takeUserMessage();
+            if (message != NULL) {
+                struct json_object *last =
+                    json_object_array_get_idx(results, callCount - 1);
+                struct AgentBuffer withMessage = {NULL, 0, 0};
+                agentBufferAppend(&withMessage, jsonString(last, "output"));
+                agentBufferAppend(&withMessage,
+                                  "\n\nThe user sent you this message while "
+                                  "you were working:\n");
+                agentBufferAppend(&withMessage, message);
+                json_object_object_add(
+                    last, "output",
+                    json_object_new_string(withMessage.data != NULL
+                                               ? withMessage.data
+                                               : ""));
+                agentBufferFree(&withMessage);
+                json_object_object_add(toolItem, "message",
+                                       json_object_new_string(message));
+                if (output != NULL)
+                    output(AGENT_OUTPUT_USER, message);
+                FreeVec(message);
+            }
+        }
         json_object_object_add(toolItem, "results", results);
         json_object_array_add(items, toolItem);
         /* A long task is kept on disk as it goes, not only at the end */
@@ -3268,6 +3380,9 @@ void agentRenderSession(AgentOutputFunc output) {
                         output(AGENT_OUTPUT_TOOL, step);
                 }
             }
+            /* What the user wrote in the control window meanwhile */
+            if (jsonString(item, "message")[0] != '\0')
+                output(AGENT_OUTPUT_USER, jsonString(item, "message"));
         } else if (strcmp(type, "note") == 0) {
             output(strcmp(jsonString(item, "kind"), "error") == 0
                        ? AGENT_OUTPUT_ERROR
@@ -3732,6 +3847,12 @@ BOOL agentRun(CONST_STRPTR prompt, AgentOutputFunc output) {
                         output, &ok);
     setErrorRequestersSuppressed(FALSE);
     showAfterDesktop();
+    /* A message written as the agent was stopped has nowhere to go */
+    {
+        STRPTR leftover = takeUserMessage();
+        if (leftover != NULL)
+            FreeVec(leftover);
+    }
     /* A picture of the screen is stale by the next turn and too big to keep */
     removeImages(history);
     json_object_put(tools);

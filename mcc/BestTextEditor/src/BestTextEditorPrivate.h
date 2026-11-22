@@ -124,6 +124,62 @@ struct RTELine {
 #define RTE_G_EMOJI    0x4000 /* the value is the emoji number */
 #define RTE_G_MISSING  0x6000 /* no glyph for it: a box is drawn */
 #define RTE_G_CONT     0x8000 /* inside a cluster that started earlier */
+#define RTE_G_UNI      0xa000 /* drawn with the Unicode font: the value is a
+                                 slot in RTEData.uni */
+
+/* Kinds drawn one cluster at a time instead of with Text() */
+#define RTE_G_SINGLE(kind)                                                     \
+    ((kind) == RTE_G_EMOJI || (kind) == RTE_G_MISSING || (kind) == RTE_G_UNI)
+
+/*
+ * A character the system codeset has no glyph for, drawn with a TrueType
+ * font instead (BestTextEditorUnicode.c). Slots are per object and are never
+ * reused while it lives, so a paragraph's glyphs stay valid when the font
+ * changes; only the cached advances are thrown away.
+ */
+#define RTE_UNI_MAXCP 4      /* code points of one cluster */
+#define RTE_UNI_MAX   0x1fff /* slots: the 13 bit value of a glyph */
+#define RTE_UNI_HASH  256
+#define RTE_UNI_NONE  0xffff
+
+/* Font sets: ideographic scripts (CJK fonts are full width) and the rest
+ * (proportional fonts first, so Cyrillic or Greek do not come out full
+ * width from a Japanese font) */
+#define RTE_UNI_SET_OTHER 0
+#define RTE_UNI_SET_CJK   1
+
+/* RTEUniGlyph.font: which font of the set's list draws it, per size */
+#define RTE_UNI_FONT_UNKNOWN 0xff
+#define RTE_UNI_FONT_NONE    0xfe /* no font has it: drawn as a box */
+
+struct RTEUniGlyph {
+    ULONG cp[RTE_UNI_MAXCP];
+    UWORD next;    /* hash chain, RTE_UNI_NONE at the end */
+    UBYTE n;       /* code points in cp */
+    UBYTE set;     /* RTE_UNI_SET_* */
+    WORD adv[2];   /* advance with the text and the code font, -1 unknown */
+    UBYTE font[2]; /* index in the font list, RTE_UNI_FONT_* */
+};
+
+/*
+ * One font of a set's fallback list, at one size. A character is taken
+ * from the first font that has it; a font lacks it when the character
+ * renders exactly like the font's missing glyph box (that of U+FFFF, which
+ * no font maps), so only the box's size and checksum are kept.
+ */
+#define RTE_UNI_CHAIN 12
+#define RTE_UF_UNTRIED 0
+#define RTE_UF_OPEN    1
+#define RTE_UF_FAILED  2
+
+struct RTEUniFont {
+    APTR font;  /* ttengine font or struct OutlineFont * */
+    ULONG ndSum;
+    UWORD ndW;
+    UWORD ndH;
+    UBYTE state; /* RTE_UF_* */
+    UBYTE pad[3];
+};
 
 struct RTEPara {
     UBYTE *text;  /* NUL terminated UTF-8, cap includes the NUL */
@@ -341,6 +397,23 @@ struct RTEData {
     char cfgCodeFont[64];
     struct TextFont *cfgFont; /* opened from cfgTextFont */
     struct TextFont *cfgCode; /* opened from cfgCodeFont */
+    BOOL cfgUniEnabled; /* draw missing characters with cfgUniFont */
+    char cfgUniFont[64];
+
+    /* Unicode font (BestTextEditorUnicode.c): the slot table lives as long
+     * as the object, the fonts and rastports between setup and cleanup */
+    struct RTEUniGlyph *uni;
+    UWORD uniCount;
+    UWORD uniCap;
+    UWORD uniHash[RTE_UNI_HASH];
+    /* [font set][text or code font size][place in the fallback list] */
+    struct RTEUniFont uniFonts[2][2][RTE_UNI_CHAIN];
+    UWORD uniSize[2];     /* pixel size wanted, 0 = closed */
+    struct ColorMap *uniColorMap;
+    struct RastPort uniRP;      /* copy of the target rastport for drawing */
+    struct RastPort uniMeasure; /* for measuring, no bitmap */
+    BOOL uniRPUsed;
+    BOOL uniMeasureUsed;
 
     /* style used for typed text */
     UBYTE typeStyle;
@@ -596,6 +669,21 @@ BOOL rteDrawEmoji(struct RTEData *data, Object *obj, struct RastPort *rp,
                   LONG clipT, LONG clipR, LONG clipB);
 void rteFreeEmojiBitMaps(struct RTEData *data, Object *obj);
 
+/* BestTextEditorUnicode.c */
+void rteUniInitLibrary(void);
+void rteUniFreeLibrary(void);
+BOOL rteUniAvailable(void);
+UWORD rteUniLookup(struct RTEData *data, CONST_STRPTR text, ULONG len);
+void rteUniSetup(struct RTEData *data, Object *obj);
+void rteUniCleanup(struct RTEData *data);
+void rteUniFreeTable(struct RTEData *data);
+void rteUniDoneTarget(struct RTEData *data);
+LONG rteUniWidth(struct RTEData *data, UWORD style, UWORD glyph);
+BOOL rteUniDraw(struct RTEData *data, struct RastPort *rp, UWORD style,
+                UWORD glyph, LONG x, LONG baseY, LONG pen, LONG clipL,
+                LONG clipT, LONG clipR, LONG clipB);
+BOOL rteUniBreakBetween(ULONG prev, ULONG cp);
+
 /* BestTextEditorInput.c */
 ULONG rteHandleEvent(struct IClass *cl, Object *obj,
                      struct MUIP_HandleEvent *msg);
@@ -636,6 +724,10 @@ BOOL rteViewAtBottom(struct RTEData *data);
 #define RTE_BUBBLE_RADIUS 8
 #define RTE_BUBBLE_TAIL 5
 #define RTE_CODE_PAD 4
+/* Spare columns and rows around a band in the double buffer. Text that
+ * reaches past the band lands there and is never copied to the window. */
+#define RTE_DB_MARGIN 32
+#define RTE_DB_VMARGIN 8
 #define RTE_LIST_INDENT_CHARS 2
 #define RTE_QUOTE_INDENT 10
 

@@ -19,6 +19,10 @@
 #include <SDI_compiler.h>
 #include <SDI_hook.h>
 #include <mui/BestTextEditor_mcc.h>
+#if !defined(__AMIGAOS4__)
+#include <libraries/ttengine.h>
+#include <proto/ttengine.h>
+#endif
 #include "BestTextEditorConfig.h"
 #include "BestTextEditor_mcp_cat.h"
 #include "private.h"
@@ -79,6 +83,50 @@ static Object *makeFontPopup(Object **string, CONST_STRPTR title,
         ASLFO_FixedWidthOnly, fixedOnly,
     End;
     // clang-format on
+}
+
+/**
+ * The Unicode font gadget. On AmigaOS 3 and MorphOS the fonts are
+ * ttengine.library families, offered in a Poplist; on AmigaOS 4 they are
+ * outline fonts, picked with the ASL font requester.
+ */
+static Object *makeUnicodeFontPopup(Object **string, STRPTR *families) {
+#if defined(__AMIGAOS4__)
+    (void)families;
+    // clang-format off
+    return PopaslObject,
+        MUIA_Popstring_String, *string = StringObject,
+            StringFrame,
+            MUIA_String_MaxLen, FONT_SPEC_LENGTH,
+            MUIA_CycleChain, TRUE,
+            MUIA_ShortHelp, MCP_UNICODE_FONT_HELP,
+        End,
+        MUIA_Popstring_Button, PopButton(MUII_PopUp),
+        MUIA_Popasl_Type, ASL_FontRequest,
+        ASLFO_TitleText, MCP_UNICODE_FONT,
+    End;
+    // clang-format on
+#else
+    Object *str;
+    // clang-format off
+    str = StringObject,
+        StringFrame,
+        MUIA_String_MaxLen, FONT_SPEC_LENGTH,
+        MUIA_CycleChain, TRUE,
+        MUIA_ShortHelp, MCP_UNICODE_FONT_HELP,
+    End;
+    // clang-format on
+    *string = str;
+    if (str == NULL || families == NULL || families[0] == NULL)
+        return str;
+    // clang-format off
+    return PoplistObject,
+        MUIA_Popstring_String, str,
+        MUIA_Popstring_Button, PopButton(MUII_PopUp),
+        MUIA_Poplist_Array, families,
+    End;
+    // clang-format on
+#endif
 }
 
 static Object *makePen(CONST_STRPTR title) {
@@ -188,6 +236,11 @@ static IPTR mConfigToGadgets(struct IClass *cl, Object *obj,
         findString(config, MUICFG_BestTextEditor_TextFont, ""));
     set(data->codeFont, MUIA_String_Contents,
         findString(config, MUICFG_BestTextEditor_CodeFont, ""));
+    set(data->uniFont, MUIA_String_Contents,
+        findString(config, MUICFG_BestTextEditor_UnicodeFont, ""));
+    set(data->uniEnable, MUIA_Selected,
+        findULong(config, MUICFG_BestTextEditor_Unicode,
+                  BTE_DEFAULT_UNICODE) != 0);
     set(data->editBack, MUIA_Imagedisplay_Spec,
         findString(config, MUICFG_BestTextEditor_EditBack,
                    (CONST_STRPTR)BTE_DEFAULT_EDIT_BACK));
@@ -291,6 +344,12 @@ static IPTR mGadgetsToConfig(struct IClass *cl, Object *obj,
     s = NULL;
     get(data->codeFont, MUIA_String_Contents, &s);
     storeString(config, MUICFG_BestTextEditor_CodeFont, s);
+    s = NULL;
+    get(data->uniFont, MUIA_String_Contents, &s);
+    storeString(config, MUICFG_BestTextEditor_UnicodeFont, s);
+    storeULong(config, MUICFG_BestTextEditor_Unicode,
+               getULong(data->uniEnable, MUIA_Selected) != 0,
+               BTE_DEFAULT_UNICODE);
     storeImage(config, MUICFG_BestTextEditor_EditBack, data->editBack,
                (CONST_STRPTR)BTE_DEFAULT_EDIT_BACK);
     storeImage(config, MUICFG_BestTextEditor_ReadBack, data->readBack,
@@ -356,6 +415,12 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
     memset(&tmp, 0, sizeof(tmp));
     for (i = 0; i < BESTTEXTEDITOR_MAX_BUBBLE_STYLES; i++)
         bubblePages[i] = makeBubblePage(&tmp.bubble[i]);
+#if !defined(__AMIGAOS4__)
+    if (TTEngineBase != NULL) {
+        struct TagItem none = {TAG_END, 0};
+        tmp.uniFamilies = TT_ObtainFamilyListA(&none);
+    }
+#endif
 
     // clang-format off
     page = RegisterGroup(pageTitles),
@@ -367,6 +432,14 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
                 Child, makeFontPopup(&tmp.textFont, MCP_TEXT_FONT, FALSE),
                 Child, Label2(MCP_CODE_FONT),
                 Child, makeFontPopup(&tmp.codeFont, MCP_CODE_FONT, TRUE),
+                Child, Label2(MCP_UNICODE_FONT),
+                Child, makeUnicodeFontPopup(&tmp.uniFont, tmp.uniFamilies),
+                Child, HSpace(0),
+                Child, HGroup,
+                    Child, tmp.uniEnable = CheckMark(BTE_DEFAULT_UNICODE),
+                    Child, LLabel1(MCP_UNICODE_ENABLE),
+                    Child, HSpace(0),
+                End,
             End,
             Child, ColGroup(3), GroupFrameT(MCP_GROUP_EDITOR),
                 Child, HSpace(0),
@@ -420,8 +493,13 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
     End;
     // clang-format on
 
-    if (page == NULL)
+    if (page == NULL) {
+#if !defined(__AMIGAOS4__)
+        if (tmp.uniFamilies != NULL)
+            TT_FreeFamilyList(tmp.uniFamilies);
+#endif
         return 0;
+    }
 
     tags[0].ti_Tag = Child;
     tags[0].ti_Data = (IPTR)page;
@@ -433,6 +511,10 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
     obj = (Object *)DoSuperMethodA(cl, obj, (Msg)&superMsg);
     if (obj == NULL) {
         MUI_DisposeObject(page);
+#if !defined(__AMIGAOS4__)
+        if (tmp.uniFamilies != NULL)
+            TT_FreeFamilyList(tmp.uniFamilies);
+#endif
         return 0;
     }
     data = INST_DATA(cl, obj);
@@ -448,6 +530,15 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
                    MCP_TEXT_FONT, MUIA_String_Contents);
     registerGadget(obj, data->codeFont, MUICFG_BestTextEditor_CodeFont,
                    MCP_CODE_FONT, MUIA_String_Contents);
+
+    /* The font only matters while the fallback is on */
+    DoMethod(data->uniEnable, MUIM_Notify, MUIA_Selected, MUIV_EveryTime,
+             (IPTR)data->uniFont, 3, MUIM_Set, MUIA_Disabled,
+             MUIV_NotTriggerValue);
+    registerGadget(obj, data->uniFont, MUICFG_BestTextEditor_UnicodeFont,
+                   MCP_UNICODE_FONT, MUIA_String_Contents);
+    registerGadget(obj, data->uniEnable, MUICFG_BestTextEditor_Unicode,
+                   MCP_UNICODE_ENABLE, MUIA_Selected);
     registerGadget(obj, data->editBack, MUICFG_BestTextEditor_EditBack,
                    MCP_EDITABLE, MUIA_Imagedisplay_Spec);
     registerGadget(obj, data->editText, MUICFG_BestTextEditor_EditTextPen,
@@ -486,10 +577,26 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
     return (IPTR)obj;
 }
 
+static IPTR mDispose(struct IClass *cl, Object *obj, Msg msg) {
+    struct PrefsData *data = INST_DATA(cl, obj);
+    STRPTR *families = data->uniFamilies;
+    /* the Poplist shows the list until it is gone */
+    IPTR rc = DoSuperMethodA(cl, obj, msg);
+#if !defined(__AMIGAOS4__)
+    if (families != NULL)
+        TT_FreeFamilyList(families);
+#else
+    (void)families;
+#endif
+    return rc;
+}
+
 DISPATCHER(_DispatcherP) {
     switch (msg->MethodID) {
     case OM_NEW:
         return mNew(cl, obj, (struct opSet *)msg);
+    case OM_DISPOSE:
+        return mDispose(cl, obj, msg);
     case MUIM_Mccprefs_ConfigToGadgets:
         return mConfigToGadgets(cl, obj,
                                 (struct MUIP_Mccprefs_ConfigToGadgets *)msg);

@@ -168,3 +168,18 @@ msgstr "Text"
 msgctxt "MCP_TEXT_PEN_HELP (30//)"
 msgid "MUI's text pen is changed to black or white where it would be hard to read on the background. Any other color is used as chosen."
 msgstr "Farba textu MUI sa zmení na čiernu alebo bielu tam, kde by bola na pozadí zle čitateľná. Akákoľvek iná farba sa použije tak, ako bola zvolená."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_UNICODE_FONT (31//)"
+msgid "Unicode font"
+msgstr "Písmo Unicode"
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_UNICODE_FONT_HELP (32//)"
+msgid "TrueType font for the characters the text font does not have, such as Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is installed."
+msgstr "Písmo TrueType pre znaky, ktoré písmo textu nemá, napríklad japonské, čínske, kórejské alebo cyrilské. Nechajte prázdne, ak chcete použiť niektoré z nainštalovaných."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_UNICODE_ENABLE (33//)"
+msgid "Draw missing characters with the Unicode font"
+msgstr "Kresliť chýbajúce znaky písmom Unicode"

@@ -26,7 +26,6 @@
 #include <string.h>
 #include "BestTextEditorPrivate.h"
 
-#define RTE_DB_MARGIN 32
 
 /* ------------------------------------------------------------------------ */
 /* Pens                                                                      */
@@ -155,6 +154,10 @@ void rteReadConfig(struct RTEData *data, Object *obj) {
                   sizeof(data->cfgTextFont));
     rteConfigFont(obj, MUICFG_BestTextEditor_CodeFont, data->cfgCodeFont,
                   sizeof(data->cfgCodeFont));
+    rteConfigFont(obj, MUICFG_BestTextEditor_UnicodeFont, data->cfgUniFont,
+                  sizeof(data->cfgUniFont));
+    data->cfgUniEnabled = rteConfigBool(obj, MUICFG_BestTextEditor_Unicode,
+                                        BTE_DEFAULT_UNICODE);
 
     /* MUI's text pen, the default, is left to the contrast check */
     data->cfgTextValid = rteConfigRGB(
@@ -364,6 +367,9 @@ LONG rteResolveColor(struct RTEData *data, Object *obj, UWORD index) {
 /* ------------------------------------------------------------------------ */
 
 void rteFreeDoubleBuffer(struct RTEData *data) {
+    /* ttengine may still hold buffers for a copy of dbRP */
+    if (data->uniRPUsed && data->uniRP.BitMap == data->dbBitMap)
+        rteUniDoneTarget(data);
     if (data->dbBitMap != NULL) {
         WaitBlit();
         FreeBitMap(data->dbBitMap);
@@ -376,7 +382,7 @@ static BOOL rteEnsureDoubleBuffer(struct RTEData *data, Object *obj,
                                   LONG width, LONG height) {
     struct BitMap *friendBM = _rp(obj)->BitMap;
     LONG w = width + 2 * RTE_DB_MARGIN;
-    LONG h = height + 8;
+    LONG h = height + 2 * RTE_DB_VMARGIN + 8;
 
     if (data->dbFailed)
         return FALSE;
@@ -830,7 +836,7 @@ static void rteDrawLineText(struct RTEData *data, Object *obj,
         }
         /* extend the run over characters that render the same way; the
          * later bytes of a character always go with its first */
-        if (kind != RTE_G_EMOJI && kind != RTE_G_MISSING) {
+        if (!RTE_G_SINGLE(kind)) {
             while (runEnd < end) {
                 UWORD g2 = RTE_GLYPH_FAST(p, runEnd);
                 UWORD s2;
@@ -842,8 +848,7 @@ static void rteDrawLineText(struct RTEData *data, Object *obj,
                 if (s2 != style || rteAttrAt(p, runEnd) != attr ||
                     (hasSel && (runEnd >= selS && runEnd < selE) != selected) ||
                     p->text[runEnd] == '\t' ||
-                    RTE_G_KIND(g2) == RTE_G_EMOJI ||
-                    RTE_G_KIND(g2) == RTE_G_MISSING ||
+                    RTE_G_SINGLE(RTE_G_KIND(g2)) ||
                     (extra > 0 && p->text[runEnd - 1] == ' '))
                     break;
                 runEnd++;
@@ -884,8 +889,9 @@ static void rteDrawLineText(struct RTEData *data, Object *obj,
         else
             pen = normalPen;
 
-        if (kind == RTE_G_EMOJI || kind == RTE_G_MISSING) {
-            /* a colour emoji, or a box for a character nothing can draw */
+        if (RTE_G_SINGLE(kind)) {
+            /* a colour emoji, a character from the Unicode font, or a box
+             * for a character nothing can draw */
             LONG w = rteGlyphWidth(data, style, glyph);
             LONG size = rteEmojiSize(data, style);
             LONG top = baseY - fontBase;
@@ -897,6 +903,9 @@ static void rteDrawLineText(struct RTEData *data, Object *obj,
                 drawn = rteDrawEmoji(data, obj, rp, RTE_G_VALUE(glyph), size,
                                      x, top, t->clipL, t->clipT, t->clipR,
                                      t->clipB);
+            else if (kind == RTE_G_UNI)
+                drawn = rteUniDraw(data, rp, style, glyph, x, baseY, pen,
+                                   t->clipL, t->clipT, t->clipR, t->clipB);
             if (!drawn)
                 rteDrawBox(t, pen, x, baseY, w,
                            RTE_MAX(fontBase - 1, 4));
@@ -1149,9 +1158,9 @@ static void rteRenderBand(struct RTEData *data, Object *obj, ULONG paraIndex,
         t.buffered = TRUE;
         t.clipL = RTE_DB_MARGIN;
         t.clipR = RTE_DB_MARGIN + w - 1;
-        t.clipT = 0;
-        t.clipB = height - 1;
-        t.oy = 0;
+        t.clipT = RTE_DB_VMARGIN;
+        t.clipB = RTE_DB_VMARGIN + height - 1;
+        t.oy = RTE_DB_VMARGIN;
         t.ox = RTE_DB_MARGIN + RTE_PAD_X - data->scrollX;
         rteDrawBackground(obj, data, &t, winX, winY, w, height);
     } else {
@@ -1180,8 +1189,9 @@ static void rteRenderBand(struct RTEData *data, Object *obj, ULONG paraIndex,
     }
 
     if (t.buffered) {
-        BltBitMapRastPort(data->dbBitMap, RTE_DB_MARGIN, srcY, _rp(obj), winX,
-                          winY + srcY, w, showH, 0xc0);
+        BltBitMapRastPort(data->dbBitMap, RTE_DB_MARGIN,
+                          RTE_DB_VMARGIN + srcY, _rp(obj), winX, winY + srcY,
+                          w, showH, 0xc0);
     }
 }
 

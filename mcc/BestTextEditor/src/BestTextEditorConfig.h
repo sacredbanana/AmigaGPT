@@ -41,6 +41,12 @@
 #define MUICFG_BestTextEditor_EditTextPen   (BTE_CFG_BASE + 0x0c) /* pen  */
 #define MUICFG_BestTextEditor_ReadBack      (BTE_CFG_BASE + 0x0d) /* image */
 #define MUICFG_BestTextEditor_ReadTextPen   (BTE_CFG_BASE + 0x0e) /* pen  */
+/* Characters the system codeset lacks (Japanese, Chinese, Cyrillic on a
+ * Latin-1 system...) are drawn with a TrueType font: a ttengine.library
+ * family name on AmigaOS 3 and MorphOS, an outline font ("name.font/size",
+ * the size is ignored) on AmigaOS 4. Empty picks a default. */
+#define MUICFG_BestTextEditor_UnicodeFont   (BTE_CFG_BASE + 0x0f) /* string */
+#define MUICFG_BestTextEditor_Unicode       (BTE_CFG_BASE + 0x10) /* bool */
 
 /* Bubble style n (0..7) uses BTE_CFG_BUBBLE(n) + one of the offsets below */
 #define BTE_CFG_BUBBLE(n)          (BTE_CFG_BASE + 0x20 + (n) * 0x08)
@@ -60,6 +66,7 @@
 /* Defaults. Pen specs use MUI's "m<n>" (MUI pen) and
  * "r<RRRRRRRR>,<GGGGGGGG>,<BBBBBBBB>" (RGB) forms, which MUI 3.8 understands. */
 #define BTE_DEFAULT_AUTOCOLORS TRUE
+#define BTE_DEFAULT_UNICODE    TRUE
 
 static const char *const bteDefaultPens[BTE_CFG_PEN_COUNT] = {
     "r1a1a1a1a,56565656,c8c8c8c8", /* links */
