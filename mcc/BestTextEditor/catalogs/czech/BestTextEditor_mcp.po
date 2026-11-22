@@ -181,30 +181,18 @@ msgstr "Písmo Unicode"
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT_HELP (32//)"
 msgid ""
-"TrueType font for the characters the text font does not have, such as "
-"Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is "
-"installed."
+"Font for the characters the text font does not have, such as Japanese, "
+"Chinese, Korean or Cyrillic. Make one from a TrueType font with Convert "
+"TrueType font... below."
 msgstr ""
-"Písmo TrueType pro znaky, které písmo textu nemá, například japonské, "
-"čínské, korejské nebo cyrilské. Ponechte prázdné, chcete-li použít některé z "
-"nainstalovaných."
+"Písmo pro znaky, které písmo textu nemá, například japonské, čínské, "
+"korejské nebo cyrilské. Lze ho vytvořit z písma TrueType tlačítkem Převést "
+"písmo TrueType... níže."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_ENABLE (33//)"
 msgid "Draw missing characters with the Unicode font"
 msgstr "Kreslit chybějící znaky písmem Unicode"
-
-#: mcp/BestTextEditorPrefs.c
-msgctxt "MCP_TTENGINE_MISSING (34//)"
-msgid ""
-"ttengine.library is not installed, so TrueType fonts cannot be used "
-"directly.\n"
-"Convert one into a bitmap font below, or install ttengine from Aminet."
-msgstr ""
-"ttengine.library není nainstalována, takže písma TrueType nelze použít "
-"přímo.\n"
-"Níže převeďte jedno na bitmapové písmo, nebo nainstalujte ttengine ze "
-"serveru Aminet."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON (35//)"
@@ -214,11 +202,11 @@ msgstr "Převést písmo TrueType..."
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON_HELP (36//)"
 msgid ""
-"Turns a TrueType or OpenType font into an Amiga bitmap font of one size, for "
-"the text, code or Unicode font. It does not need ttengine.library."
+"Turns a TrueType or OpenType font into an Amiga bitmap font in the sizes you "
+"choose, for the text, code or Unicode font."
 msgstr ""
-"Převede písmo TrueType nebo OpenType na bitmapové písmo Amigy v jedné "
-"velikosti pro písmo textu, kódu nebo Unicode. Nevyžaduje ttengine.library."
+"Převede písmo TrueType nebo OpenType na bitmapové písmo Amigy ve zvolených "
+"velikostech pro písmo textu, kódu nebo Unicode."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_TITLE (37//)"
@@ -242,8 +230,8 @@ msgstr "Bitmapové písmo se uloží do FONTS: pod tímto názvem."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_SIZE (41//)"
-msgid "Size"
-msgstr "Velikost"
+msgid "Sizes"
+msgstr "Velikosti"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_CHARS (42//)"
@@ -287,23 +275,23 @@ msgstr "Vyberte soubor písma TrueType nebo OpenType."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING_SET (50//)"
-msgid "Converting the system character set..."
-msgstr "Převádí se systémová znaková sada..."
+msgid "Size %ld: converting the system character set..."
+msgstr "Velikost %ld: převádí se systémová znaková sada..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING (51//)"
-msgid "Converting character %ld of %ld..."
-msgstr "Převádí se znak %ld z %ld..."
+msgid "Size %ld: converting character %ld of %ld..."
+msgstr "Velikost %ld: převádí se znak %ld z %ld..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_DONE (52//)"
-msgid "Saved %s with %ld characters."
-msgstr "Uloženo %s (počet znaků: %ld)."
+msgid "Saved %s in %ld sizes with %ld characters each."
+msgstr "Uloženo %s (počet velikostí: %ld, znaků v každé: %ld)."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_STOPPED (53//)"
-msgid "Stopped. Only the system character set was saved."
-msgstr "Zastaveno. Byla uložena pouze systémová znaková sada."
+msgid "Stopped. The sizes finished so far were saved."
+msgstr "Zastaveno. Velikosti dokončené do této chvíle byly uloženy."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_ERR_READ (54//)"
@@ -332,3 +320,17 @@ msgstr "Na převod tohoto písma není dost paměti."
 msgctxt "MCP_CONVERT_ERR_NAME (58//)"
 msgid "Enter a name for the font."
 msgstr "Zadejte název písma."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_SIZES_HELP (59//)"
+msgid ""
+"The pixel sizes to make, separated by spaces, for example 13 16 20. Include "
+"the size of your text font."
+msgstr ""
+"Velikosti v pixelech, které se mají vytvořit, oddělené mezerami, například "
+"13 16 20. Zahrňte velikost písma textu."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_SIZES (60//)"
+msgid "Enter one or more sizes from 4 to 128."
+msgstr "Zadejte jednu nebo více velikostí od 4 do 128."

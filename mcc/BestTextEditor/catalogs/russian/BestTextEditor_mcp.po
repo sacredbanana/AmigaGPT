@@ -184,30 +184,18 @@ msgstr "Шрифт Unicode"
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT_HELP (32//)"
 msgid ""
-"TrueType font for the characters the text font does not have, such as "
-"Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is "
-"installed."
+"Font for the characters the text font does not have, such as Japanese, "
+"Chinese, Korean or Cyrillic. Make one from a TrueType font with Convert "
+"TrueType font... below."
 msgstr ""
-"Шрифт TrueType для символов, которых нет в шрифте текста, например японских, "
-"китайских, корейских или кириллических. Оставьте поле пустым, чтобы "
-"использовать один из установленных."
+"Шрифт для символов, которых нет в шрифте текста, например японских, "
+"китайских, корейских или кириллических. Его можно создать из шрифта TrueType "
+"кнопкой Преобразовать шрифт TrueType... ниже."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_ENABLE (33//)"
 msgid "Draw missing characters with the Unicode font"
 msgstr "Рисовать отсутствующие символы шрифтом Unicode"
-
-#: mcp/BestTextEditorPrefs.c
-msgctxt "MCP_TTENGINE_MISSING (34//)"
-msgid ""
-"ttengine.library is not installed, so TrueType fonts cannot be used "
-"directly.\n"
-"Convert one into a bitmap font below, or install ttengine from Aminet."
-msgstr ""
-"ttengine.library не установлена, поэтому шрифты TrueType нельзя использовать "
-"напрямую.\n"
-"Преобразуйте один из них в растровый шрифт ниже или установите ttengine с "
-"Aminet."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON (35//)"
@@ -217,11 +205,11 @@ msgstr "Преобразовать шрифт TrueType..."
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON_HELP (36//)"
 msgid ""
-"Turns a TrueType or OpenType font into an Amiga bitmap font of one size, for "
-"the text, code or Unicode font. It does not need ttengine.library."
+"Turns a TrueType or OpenType font into an Amiga bitmap font in the sizes you "
+"choose, for the text, code or Unicode font."
 msgstr ""
-"Преобразует шрифт TrueType или OpenType в растровый шрифт Amiga одного "
-"размера для шрифта текста, кода или Unicode. ttengine.library не требуется."
+"Преобразует шрифт TrueType или OpenType в растровый шрифт Amiga выбранных "
+"размеров для шрифта текста, кода или Unicode."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_TITLE (37//)"
@@ -245,8 +233,8 @@ msgstr "Растровый шрифт сохраняется в FONTS: под э
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_SIZE (41//)"
-msgid "Size"
-msgstr "Размер"
+msgid "Sizes"
+msgstr "Размеры"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_CHARS (42//)"
@@ -290,23 +278,23 @@ msgstr "Выберите файл шрифта TrueType или OpenType."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING_SET (50//)"
-msgid "Converting the system character set..."
-msgstr "Преобразование системного набора символов..."
+msgid "Size %ld: converting the system character set..."
+msgstr "Размер %ld: преобразование системного набора символов..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING (51//)"
-msgid "Converting character %ld of %ld..."
-msgstr "Преобразование символа %ld из %ld..."
+msgid "Size %ld: converting character %ld of %ld..."
+msgstr "Размер %ld: преобразование символа %ld из %ld..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_DONE (52//)"
-msgid "Saved %s with %ld characters."
-msgstr "Сохранено: %s (символов: %ld)."
+msgid "Saved %s in %ld sizes with %ld characters each."
+msgstr "Сохранено: %s (размеров: %ld, символов в каждом: %ld)."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_STOPPED (53//)"
-msgid "Stopped. Only the system character set was saved."
-msgstr "Остановлено. Сохранён только системный набор символов."
+msgid "Stopped. The sizes finished so far were saved."
+msgstr "Остановлено. Готовые на этот момент размеры сохранены."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_ERR_READ (54//)"
@@ -336,3 +324,17 @@ msgstr "Недостаточно памяти для преобразовани�
 msgctxt "MCP_CONVERT_ERR_NAME (58//)"
 msgid "Enter a name for the font."
 msgstr "Введите имя шрифта."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_SIZES_HELP (59//)"
+msgid ""
+"The pixel sizes to make, separated by spaces, for example 13 16 20. Include "
+"the size of your text font."
+msgstr ""
+"Размеры в пикселях через пробел, например 13 16 20. Включите размер шрифта "
+"текста."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_SIZES (60//)"
+msgid "Enter one or more sizes from 4 to 128."
+msgstr "Введите один или несколько размеров от 4 до 128."

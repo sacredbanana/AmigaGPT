@@ -6,9 +6,9 @@
  * and diskfont.library (fonts from the preferences); both are optional and
  * opened once here, since one copy of the library serves every program.
  * The system codeset is read from codesets.library (also optional) here too,
- * and the emoji set is unloaded when the library is expunged. On AmigaOS 3
- * and MorphOS ttengine.library (optional) draws the characters the codeset
- * lacks; AmigaOS 4 uses diskfont's outline fonts for that.
+ * and the emoji set is unloaded when the library is expunged. The bitmap fonts
+ * of the TrueType converter (and, on AmigaOS 4, outline fonts) draw the
+ * characters the codeset lacks.
  */
 #include <libraries/mui.h>
 #include <proto/exec.h>

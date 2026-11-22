@@ -30,7 +30,6 @@ struct PrefsData {
     Object *codeFont;
     Object *uniEnable;
     Object *uniFont;
-    STRPTR *uniFamilies; /* ttengine's family list, shown by the Poplist */
 
     /* TrueType converter window, made the first time it is opened */
     Object *convApp;
@@ -70,11 +69,6 @@ void prefsInitStrings(void);
 
 /* library.c: the maths libraries the converter needs are open (OS3) */
 BOOL prefsMathReady(void);
-
-#if !defined(__AMIGAOS4__)
-/* library.c: ttengine.library, to list the TrueType families (optional) */
-extern struct Library *TTEngineBase;
-#endif
 
 /* catalog.c */
 void prefsOpenCatalog(void);

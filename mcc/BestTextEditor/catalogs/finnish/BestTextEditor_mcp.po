@@ -183,30 +183,18 @@ msgstr "Unicode-kirjasin"
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT_HELP (32//)"
 msgid ""
-"TrueType font for the characters the text font does not have, such as "
-"Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is "
-"installed."
+"Font for the characters the text font does not have, such as Japanese, "
+"Chinese, Korean or Cyrillic. Make one from a TrueType font with Convert "
+"TrueType font... below."
 msgstr ""
-"TrueType-kirjasin merkeille, joita tekstin kirjasimessa ei ole, kuten "
-"japanin, kiinan ja korean merkit tai kyrilliset kirjaimet. Jätä tyhjäksi, "
-"jos haluat käyttää jotakin asennettua kirjasinta."
+"Kirjasin merkeille, joita tekstin kirjasimessa ei ole, kuten japanin, kiinan "
+"ja korean merkit tai kyrilliset kirjaimet. Voit tehdä sellaisen TrueType-"
+"kirjasimesta alla olevalla painikkeella Muunna TrueType-kirjasin..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_ENABLE (33//)"
 msgid "Draw missing characters with the Unicode font"
 msgstr "Piirrä puuttuvat merkit Unicode-kirjasimella"
-
-#: mcp/BestTextEditorPrefs.c
-msgctxt "MCP_TTENGINE_MISSING (34//)"
-msgid ""
-"ttengine.library is not installed, so TrueType fonts cannot be used "
-"directly.\n"
-"Convert one into a bitmap font below, or install ttengine from Aminet."
-msgstr ""
-"ttengine.library ei ole asennettuna, joten TrueType-kirjasimia ei voi "
-"käyttää suoraan.\n"
-"Muunna jokin bittikarttakirjasimeksi alla tai asenna ttengine "
-"Aminet-sivustolta."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON (35//)"
@@ -216,12 +204,12 @@ msgstr "Muunna TrueType-kirjasin..."
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON_HELP (36//)"
 msgid ""
-"Turns a TrueType or OpenType font into an Amiga bitmap font of one size, for "
-"the text, code or Unicode font. It does not need ttengine.library."
+"Turns a TrueType or OpenType font into an Amiga bitmap font in the sizes you "
+"choose, for the text, code or Unicode font."
 msgstr ""
-"Muuntaa TrueType- tai OpenType-kirjasimen yhden koon "
-"Amiga-bittikarttakirjasimeksi, jota voi käyttää tekstin, koodin tai "
-"Unicode-kirjasimena. ttengine.library ei ole tarpeen."
+"Muuntaa TrueType- tai OpenType-kirjasimen valitsemiesi kokojen Amiga-"
+"bittikarttakirjasimeksi, jota voi käyttää tekstin, koodin tai Unicode-"
+"kirjasimena."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_TITLE (37//)"
@@ -245,8 +233,8 @@ msgstr "Bittikarttakirjasin tallennetaan tällä nimellä kohteeseen FONTS:."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_SIZE (41//)"
-msgid "Size"
-msgstr "Koko"
+msgid "Sizes"
+msgstr "Koot"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_CHARS (42//)"
@@ -290,23 +278,23 @@ msgstr "Valitse TrueType- tai OpenType-kirjasintiedosto."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING_SET (50//)"
-msgid "Converting the system character set..."
-msgstr "Muunnetaan järjestelmän merkistöä..."
+msgid "Size %ld: converting the system character set..."
+msgstr "Koko %ld: muunnetaan järjestelmän merkistöä..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING (51//)"
-msgid "Converting character %ld of %ld..."
-msgstr "Muunnetaan merkkiä %ld/%ld..."
+msgid "Size %ld: converting character %ld of %ld..."
+msgstr "Koko %ld: muunnetaan merkkiä %ld/%ld..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_DONE (52//)"
-msgid "Saved %s with %ld characters."
-msgstr "%s tallennettu, merkkejä %ld."
+msgid "Saved %s in %ld sizes with %ld characters each."
+msgstr "%s tallennettu, kokoja %ld, merkkejä kussakin %ld."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_STOPPED (53//)"
-msgid "Stopped. Only the system character set was saved."
-msgstr "Pysäytetty. Vain järjestelmän merkistö tallennettiin."
+msgid "Stopped. The sizes finished so far were saved."
+msgstr "Pysäytetty. Valmiiksi ehtineet koot tallennettiin."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_ERR_READ (54//)"
@@ -336,3 +324,17 @@ msgstr "Muisti ei riitä tämän kirjasimen muuntamiseen."
 msgctxt "MCP_CONVERT_ERR_NAME (58//)"
 msgid "Enter a name for the font."
 msgstr "Anna kirjasimelle nimi."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_SIZES_HELP (59//)"
+msgid ""
+"The pixel sizes to make, separated by spaces, for example 13 16 20. Include "
+"the size of your text font."
+msgstr ""
+"Tehtävät pikselikoot välilyönnein erotettuina, esimerkiksi 13 16 20. Ota "
+"mukaan myös tekstin kirjasimen koko."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_SIZES (60//)"
+msgid "Enter one or more sizes from 4 to 128."
+msgstr "Anna yksi tai useampi koko väliltä 4-128."

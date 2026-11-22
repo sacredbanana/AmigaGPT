@@ -183,30 +183,19 @@ msgstr "Unicode betűtípus"
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT_HELP (32//)"
 msgid ""
-"TrueType font for the characters the text font does not have, such as "
-"Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is "
-"installed."
+"Font for the characters the text font does not have, such as Japanese, "
+"Chinese, Korean or Cyrillic. Make one from a TrueType font with Convert "
+"TrueType font... below."
 msgstr ""
-"TrueType betűtípus azokhoz a karakterekhez, amelyek a szöveg betűtípusából "
-"hiányoznak, például japán, kínai, koreai vagy cirill betűkhöz. Hagyja üresen "
-"egy telepített betűtípus használatához."
+"Betűtípus azokhoz a karakterekhez, amelyek a szöveg betűtípusából "
+"hiányoznak, például japán, kínai, koreai vagy cirill betűkhöz. Lent a "
+"TrueType betűtípus átalakítása... gombbal készíthet egyet TrueType "
+"betűtípusból."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_ENABLE (33//)"
 msgid "Draw missing characters with the Unicode font"
 msgstr "Hiányzó karakterek rajzolása a Unicode betűtípussal"
-
-#: mcp/BestTextEditorPrefs.c
-msgctxt "MCP_TTENGINE_MISSING (34//)"
-msgid ""
-"ttengine.library is not installed, so TrueType fonts cannot be used "
-"directly.\n"
-"Convert one into a bitmap font below, or install ttengine from Aminet."
-msgstr ""
-"A ttengine.library nincs telepítve, ezért a TrueType betűtípusok közvetlenül "
-"nem használhatók.\n"
-"Alább alakítson át egyet bitmap betűtípussá, vagy telepítse a ttengine "
-"csomagot az Aminet oldalról."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON (35//)"
@@ -216,12 +205,11 @@ msgstr "TrueType betűtípus átalakítása..."
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON_HELP (36//)"
 msgid ""
-"Turns a TrueType or OpenType font into an Amiga bitmap font of one size, for "
-"the text, code or Unicode font. It does not need ttengine.library."
+"Turns a TrueType or OpenType font into an Amiga bitmap font in the sizes you "
+"choose, for the text, code or Unicode font."
 msgstr ""
-"TrueType vagy OpenType betűtípust alakít át egyetlen méretű Amiga bitmap "
-"betűtípussá a szöveg, a kód vagy a Unicode betűtípusa számára. A "
-"ttengine.library nem szükséges hozzá."
+"TrueType vagy OpenType betűtípust alakít át Amiga bitmap betűtípussá a "
+"választott méretekben, a szöveg, a kód vagy a Unicode betűtípusa számára."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_TITLE (37//)"
@@ -245,8 +233,8 @@ msgstr "A bitmap betűtípus ezen a néven lesz mentve a FONTS: mappába."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_SIZE (41//)"
-msgid "Size"
-msgstr "Méret"
+msgid "Sizes"
+msgstr "Méretek"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_CHARS (42//)"
@@ -290,23 +278,23 @@ msgstr "Válasszon egy TrueType vagy OpenType betűtípusfájlt."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING_SET (50//)"
-msgid "Converting the system character set..."
-msgstr "A rendszer karakterkészletének átalakítása..."
+msgid "Size %ld: converting the system character set..."
+msgstr "Méret %ld: a rendszer karakterkészletének átalakítása..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING (51//)"
-msgid "Converting character %ld of %ld..."
-msgstr "Karakter átalakítása: %ld / %ld..."
+msgid "Size %ld: converting character %ld of %ld..."
+msgstr "Méret %ld: %ld / %ld karakter átalakítása..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_DONE (52//)"
-msgid "Saved %s with %ld characters."
-msgstr "%s elmentve, %ld karakterrel."
+msgid "Saved %s in %ld sizes with %ld characters each."
+msgstr "%s elmentve %ld méretben, méretenként %ld karakterrel."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_STOPPED (53//)"
-msgid "Stopped. Only the system character set was saved."
-msgstr "Leállítva. Csak a rendszer karakterkészlete lett elmentve."
+msgid "Stopped. The sizes finished so far were saved."
+msgstr "Leállítva. Az eddig elkészült méretek el lettek mentve."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_ERR_READ (54//)"
@@ -336,3 +324,17 @@ msgstr "Nincs elég memória a betűtípus átalakításához."
 msgctxt "MCP_CONVERT_ERR_NAME (58//)"
 msgid "Enter a name for the font."
 msgstr "Adjon nevet a betűtípusnak."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_SIZES_HELP (59//)"
+msgid ""
+"The pixel sizes to make, separated by spaces, for example 13 16 20. Include "
+"the size of your text font."
+msgstr ""
+"Az elkészítendő pixelméretek szóközzel elválasztva, például 13 16 20. Vegye "
+"bele a szöveg betűtípusának méretét is."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_SIZES (60//)"
+msgid "Enter one or more sizes from 4 to 128."
+msgstr "Adjon meg egy vagy több méretet 4 és 128 között."

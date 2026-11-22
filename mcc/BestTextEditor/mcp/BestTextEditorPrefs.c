@@ -19,10 +19,6 @@
 #include <SDI_compiler.h>
 #include <SDI_hook.h>
 #include <mui/BestTextEditor_mcc.h>
-#if !defined(__AMIGAOS4__)
-#include <libraries/ttengine.h>
-#include <proto/ttengine.h>
-#endif
 #include "BestTextEditorConfig.h"
 #include "BestTextEditorConvert.h"
 #include "BestTextEditor_mcp_cat.h"
@@ -88,68 +84,6 @@ static Object *makeFontPopup(Object **string, CONST_STRPTR title,
         ASLFO_FixedWidthOnly, fixedOnly,
     End;
     // clang-format on
-}
-
-/**
- * The Unicode font gadget. On AmigaOS 3 and MorphOS the fonts are
- * ttengine.library families, offered in a Poplist; on AmigaOS 4 they are
- * outline fonts, picked with the ASL font requester.
- */
-static Object *makeUnicodeFontPopup(Object **string, STRPTR *families) {
-#if defined(__AMIGAOS4__)
-    (void)families;
-    // clang-format off
-    return PopaslObject,
-        MUIA_Popstring_String, *string = StringObject,
-            StringFrame,
-            MUIA_String_MaxLen, FONT_SPEC_LENGTH,
-            MUIA_CycleChain, TRUE,
-            MUIA_ShortHelp, MCP_UNICODE_FONT_HELP,
-        End,
-        MUIA_Popstring_Button, PopButton(MUII_PopUp),
-        MUIA_Popasl_Type, ASL_FontRequest,
-        ASLFO_TitleText, MCP_UNICODE_FONT,
-    End;
-    // clang-format on
-#else
-    Object *str;
-    // clang-format off
-    str = StringObject,
-        StringFrame,
-        MUIA_String_MaxLen, FONT_SPEC_LENGTH,
-        MUIA_CycleChain, TRUE,
-        MUIA_ShortHelp, MCP_UNICODE_FONT_HELP,
-    End;
-    // clang-format on
-    *string = str;
-    if (str == NULL || families == NULL || families[0] == NULL)
-        return str;
-    // clang-format off
-    return PoplistObject,
-        MUIA_Popstring_String, str,
-        MUIA_Popstring_Button, PopButton(MUII_PopUp),
-        MUIA_Poplist_Array, families,
-    End;
-    // clang-format on
-#endif
-}
-
-/**
- * Says why TrueType fonts cannot be used when ttengine.library is missing
- * (AmigaOS 3), and an empty space otherwise
- */
-static Object *makeTTEngineNotice(void) {
-#if !defined(__AMIGAOS4__)
-    if (TTEngineBase == NULL) {
-        // clang-format off
-        return TextObject,
-            MUIA_Text_Contents, MCP_TTENGINE_MISSING,
-            MUIA_Text_SetMin, FALSE,
-        End;
-        // clang-format on
-    }
-#endif
-    return HSpace(0);
 }
 
 static Object *makePen(CONST_STRPTR title) {
@@ -426,12 +360,13 @@ static IPTR mGadgetsToConfig(struct IClass *cl, Object *obj,
 
 /* Copy a localised template into buf, putting s for %s and n for %ld */
 static void convFormat(char *buf, ULONG size, CONST_STRPTR tmpl,
-                       CONST_STRPTR s, LONG n1, LONG n2) {
+                       CONST_STRPTR s, LONG n1, LONG n2, LONG n3) {
     ULONG o = 0;
-    LONG nums[2];
+    LONG nums[3];
     UWORD ni = 0;
     nums[0] = n1;
     nums[1] = n2;
+    nums[2] = n3;
     while (*tmpl != '\0' && o < size - 1) {
         if (tmpl[0] == '%' && tmpl[1] == 's' && s != NULL) {
             CONST_STRPTR q = s;
@@ -439,7 +374,7 @@ static void convFormat(char *buf, ULONG size, CONST_STRPTR tmpl,
                 buf[o++] = *q++;
             tmpl += 2;
         } else if (tmpl[0] == '%' && tmpl[1] == 'l' && tmpl[2] == 'd' &&
-                   ni < 2) {
+                   ni < 3) {
             char num[12];
             int i = 11;
             ULONG v = nums[ni] < 0 ? (ULONG)-nums[ni] : (ULONG)nums[ni];
@@ -527,12 +462,13 @@ static Object *makeConverterWindow(struct PrefsData *d) {
                     MUIA_CycleChain, TRUE,
                     MUIA_ShortHelp, MCP_CONVERT_NAME_HELP,
                 End,
-                Child, Label1(MCP_CONVERT_SIZE),
-                Child, d->convSize = SliderObject,
-                    MUIA_Numeric_Min, 6,
-                    MUIA_Numeric_Max, 64,
-                    MUIA_Numeric_Value, 13,
+                Child, Label2(MCP_CONVERT_SIZE),
+                Child, d->convSize = StringObject,
+                    StringFrame,
+                    MUIA_String_MaxLen, 64,
+                    MUIA_String_Accept, "0123456789 ,",
                     MUIA_CycleChain, TRUE,
+                    MUIA_ShortHelp, MCP_CONVERT_SIZES_HELP,
                 End,
                 Child, Label1(MCP_CONVERT_CHARS),
                 Child, d->convChars = CycleObject,
@@ -596,8 +532,12 @@ static IPTR mOpenConverter(struct IClass *cl, Object *obj, Msg msg) {
         DoMethod(data->convFile, MUIM_Notify, MUIA_String_Contents,
                  MUIV_EveryTime, (IPTR)obj, 1, MUIM_BTEP_FileChanged);
         /* start with the size of the font these preferences show */
-        if (_font(obj) != NULL)
-            set(data->convSize, MUIA_Numeric_Value, _font(obj)->tf_YSize);
+        if (_font(obj) != NULL) {
+            char sizes[12];
+            convFormat(sizes, sizeof(sizes), "%ld", NULL,
+                       _font(obj)->tf_YSize, 0, 0);
+            set(data->convSize, MUIA_String_Contents, sizes);
+        }
     }
     set(data->convWin, MUIA_Window_Open, TRUE);
     return 0;
@@ -613,15 +553,50 @@ static IPTR mCloseConverter(struct IClass *cl, Object *obj, Msg msg) {
     return 0;
 }
 
-/* Called by the converter every 64 characters: show the progress and let
- * MUI handle input, which is how Stop gets pressed */
-static BOOL convProgress(APTR user, ULONG done, ULONG total) {
+/**
+ * The sizes typed in the Sizes field ("13 16 20" or "13,16"), each once.
+ * @return how many, 0 when one is missing or out of range
+ */
+static UWORD convParseSizes(CONST_STRPTR s, UWORD *sizes) {
+    UWORD n = 0, i;
+    while (*s != '\0') {
+        ULONG v = 0;
+        BOOL digits = FALSE;
+        while (*s == ' ' || *s == ',')
+            s++;
+        while (*s >= '0' && *s <= '9') {
+            v = v * 10 + (*s++ - '0');
+            digits = TRUE;
+            if (v > 1000)
+                return 0;
+        }
+        if (!digits)
+            break;
+        if (v < 4 || v > 128 || n == BTEC_MAX_SIZES)
+            return 0;
+        for (i = 0; i < n && sizes[i] != v; i++)
+            ;
+        if (i == n)
+            sizes[n++] = (UWORD)v;
+    }
+    return n;
+}
+
+/* Called by the converter as each size starts and every 64 characters:
+ * show the progress and let MUI handle input, which is how Stop is pressed */
+static BOOL convProgress(APTR user, struct BteConvert *c, ULONG done,
+                         ULONG total) {
     struct PrefsData *data = user;
     char status[CONV_STATUS_LENGTH];
+    ULONG part = total > 0 ? (done * 100) / total : 0;
     set(data->convGauge, MUIA_Gauge_Current,
-        total > 0 ? (done * 100) / total : 0);
-    convFormat(status, sizeof(status), MCP_CONVERT_WORKING, NULL, (LONG)done,
-               (LONG)total);
+        (c->current * 100 + part) / c->numSizes);
+    if (total == 0)
+        convFormat(status, sizeof(status), MCP_CONVERT_WORKING_SET, NULL,
+                   c->sizes[c->current], 0, 0);
+    else
+        convFormat(status, sizeof(status), MCP_CONVERT_WORKING, NULL,
+                   c->sizes[c->current], (LONG)done, (LONG)total);
     convSetStatus(data, status);
     DoMethod(data->convApp, MUIM_Application_InputBuffered);
     return !data->convStop;
@@ -630,7 +605,7 @@ static BOOL convProgress(APTR user, ULONG done, ULONG total) {
 static IPTR mConvert(struct IClass *cl, Object *obj, Msg msg) {
     struct PrefsData *data = INST_DATA(cl, obj);
     struct BteConvert c;
-    STRPTR file = NULL, name = NULL;
+    STRPTR file = NULL, name = NULL, sizes = NULL;
     char spec[48], status[CONV_STATUS_LENGTH], saved[48];
     BOOL useText, useCode, useUni;
     LONG rc;
@@ -657,9 +632,16 @@ static IPTR mConvert(struct IClass *cl, Object *obj, Msg msg) {
     useUni = getULong(data->convUseUni, MUIA_Selected) != 0;
 
     memset(&c, 0, sizeof(c));
+    get(data->convSize, MUIA_String_Contents, &sizes);
+    c.numSizes = convParseSizes(sizes != NULL ? (CONST_STRPTR)sizes
+                                              : (CONST_STRPTR) "",
+                                c.sizes);
+    if (c.numSizes == 0) {
+        convSetStatus(data, MCP_CONVERT_ERR_SIZES);
+        return 0;
+    }
     c.file = file;
     c.name = name;
-    c.size = (UWORD)getULong(data->convSize, MUIA_Numeric_Value);
     /* the Unicode font is the part outside the character set */
     c.everything = getULong(data->convChars, MUIA_Cycle_Active) == 0 || useUni;
     c.progress = convProgress;
@@ -670,7 +652,6 @@ static IPTR mConvert(struct IClass *cl, Object *obj, Msg msg) {
     set(data->convStart, MUIA_Disabled, TRUE);
     set(data->convClose, MUIA_Text_Contents, MCP_CONVERT_STOP);
     set(data->convGauge, MUIA_Gauge_Current, 0);
-    convSetStatus(data, MCP_CONVERT_WORKING_SET);
     set(data->convApp, MUIA_Application_Sleep, FALSE);
     DoMethod(data->convApp, MUIM_Application_InputBuffered);
 
@@ -683,12 +664,12 @@ static IPTR mConvert(struct IClass *cl, Object *obj, Msg msg) {
 
     /* "Name.font/13" is the spec the font gadgets and the class read */
     spec[0] = '\0';
-    convFormat(spec, sizeof(spec), "%s.font/%ld", name, c.size, 0);
+    convFormat(spec, sizeof(spec), "%s.font/%ld", name, c.sizes[0], 0, 0);
     switch (rc) {
     case BTEC_OK:
-        convFormat(saved, sizeof(saved), "FONTS:%s.font", name, 0, 0);
+        convFormat(saved, sizeof(saved), "FONTS:%s.font", name, 0, 0, 0);
         convFormat(status, sizeof(status), MCP_CONVERT_DONE, saved,
-                   (LONG)c.glyphs, 0);
+                   (LONG)c.numSizes, (LONG)c.glyphs, 0);
         if (useText)
             set(data->textFont, MUIA_String_Contents, spec);
         if (useCode)
@@ -699,19 +680,19 @@ static IPTR mConvert(struct IClass *cl, Object *obj, Msg msg) {
         }
         break;
     case BTEC_STOPPED:
-        convFormat(status, sizeof(status), MCP_CONVERT_STOPPED, NULL, 0, 0);
+        convFormat(status, sizeof(status), MCP_CONVERT_STOPPED, NULL, 0, 0, 0);
         break;
     case BTEC_READ:
-        convFormat(status, sizeof(status), MCP_CONVERT_ERR_READ, NULL, 0, 0);
+        convFormat(status, sizeof(status), MCP_CONVERT_ERR_READ, NULL, 0, 0, 0);
         break;
     case BTEC_FONT:
-        convFormat(status, sizeof(status), MCP_CONVERT_ERR_FONT, NULL, 0, 0);
+        convFormat(status, sizeof(status), MCP_CONVERT_ERR_FONT, NULL, 0, 0, 0);
         break;
     case BTEC_WRITE:
-        convFormat(status, sizeof(status), MCP_CONVERT_ERR_WRITE, NULL, 0, 0);
+        convFormat(status, sizeof(status), MCP_CONVERT_ERR_WRITE, NULL, 0, 0, 0);
         break;
     default:
-        convFormat(status, sizeof(status), MCP_CONVERT_ERR_MEMORY, NULL, 0, 0);
+        convFormat(status, sizeof(status), MCP_CONVERT_ERR_MEMORY, NULL, 0, 0, 0);
         break;
     }
     convSetStatus(data, status);
@@ -738,18 +719,12 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
     struct TagItem tags[3];
     struct opSet superMsg;
     Object *bubblePages[BESTTEXTEDITOR_MAX_BUBBLE_STYLES];
-    Object *page, *notice, *convertButton = NULL;
+    Object *page, *convertButton = NULL;
     UWORD i;
 
     memset(&tmp, 0, sizeof(tmp));
     for (i = 0; i < BESTTEXTEDITOR_MAX_BUBBLE_STYLES; i++)
         bubblePages[i] = makeBubblePage(&tmp.bubble[i]);
-#if !defined(__AMIGAOS4__)
-    if (TTEngineBase != NULL) {
-        struct TagItem none = {TAG_END, 0};
-        tmp.uniFamilies = TT_ObtainFamilyListA(&none);
-    }
-#endif
 
     // clang-format off
     page = RegisterGroup(pageTitles),
@@ -762,15 +737,13 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
                 Child, Label2(MCP_CODE_FONT),
                 Child, makeFontPopup(&tmp.codeFont, MCP_CODE_FONT, TRUE),
                 Child, Label2(MCP_UNICODE_FONT),
-                Child, makeUnicodeFontPopup(&tmp.uniFont, tmp.uniFamilies),
+                Child, makeFontPopup(&tmp.uniFont, MCP_UNICODE_FONT, FALSE),
                 Child, HSpace(0),
                 Child, HGroup,
                     Child, tmp.uniEnable = CheckMark(BTE_DEFAULT_UNICODE),
                     Child, LLabel1(MCP_UNICODE_ENABLE),
                     Child, HSpace(0),
                 End,
-                Child, HSpace(0),
-                Child, notice = makeTTEngineNotice(),
                 Child, HSpace(0),
                 Child, HGroup,
                     Child, convertButton = SimpleButton(MCP_CONVERT_BUTTON),
@@ -829,13 +802,8 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
     End;
     // clang-format on
 
-    if (page == NULL) {
-#if !defined(__AMIGAOS4__)
-        if (tmp.uniFamilies != NULL)
-            TT_FreeFamilyList(tmp.uniFamilies);
-#endif
+    if (page == NULL)
         return 0;
-    }
 
     tags[0].ti_Tag = Child;
     tags[0].ti_Data = (IPTR)page;
@@ -847,10 +815,6 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
     obj = (Object *)DoSuperMethodA(cl, obj, (Msg)&superMsg);
     if (obj == NULL) {
         MUI_DisposeObject(page);
-#if !defined(__AMIGAOS4__)
-        if (tmp.uniFamilies != NULL)
-            TT_FreeFamilyList(tmp.uniFamilies);
-#endif
         return 0;
     }
     data = INST_DATA(cl, obj);
@@ -881,7 +845,8 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
     set(data->uniEnable, MUIA_CycleChain, TRUE);
     DoMethod(convertButton, MUIM_Notify, MUIA_Pressed, FALSE, (IPTR)obj, 1,
              MUIM_BTEP_OpenConverter);
-    (void)notice;
+    /* the font popup's help is about the MUI font; this one is not */
+    set(data->uniFont, MUIA_ShortHelp, MCP_UNICODE_FONT_HELP);
     registerGadget(obj, data->editBack, MUICFG_BestTextEditor_EditBack,
                    MCP_EDITABLE, MUIA_Imagedisplay_Spec);
     registerGadget(obj, data->editText, MUICFG_BestTextEditor_EditTextPen,
@@ -922,22 +887,13 @@ static IPTR mNew(struct IClass *cl, Object *obj, struct opSet *msg) {
 
 static IPTR mDispose(struct IClass *cl, Object *obj, Msg msg) {
     struct PrefsData *data = INST_DATA(cl, obj);
-    STRPTR *families = data->uniFamilies;
     if (data->convWin != NULL) {
         set(data->convWin, MUIA_Window_Open, FALSE);
         DoMethod(data->convApp, OM_REMMEMBER, (IPTR)data->convWin);
         MUI_DisposeObject(data->convWin);
         data->convWin = NULL;
     }
-    /* the Poplist shows the list until it is gone */
-    IPTR rc = DoSuperMethodA(cl, obj, msg);
-#if !defined(__AMIGAOS4__)
-    if (families != NULL)
-        TT_FreeFamilyList(families);
-#else
-    (void)families;
-#endif
-    return rc;
+    return DoSuperMethodA(cl, obj, msg);
 }
 
 DISPATCHER(_DispatcherP) {

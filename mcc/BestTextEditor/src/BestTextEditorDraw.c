@@ -367,9 +367,6 @@ LONG rteResolveColor(struct RTEData *data, Object *obj, UWORD index) {
 /* ------------------------------------------------------------------------ */
 
 void rteFreeDoubleBuffer(struct RTEData *data) {
-    /* ttengine may still hold buffers for a copy of dbRP */
-    if (data->uniRPUsed && data->uniRP.BitMap == data->dbBitMap)
-        rteUniDoneTarget(data);
     if (data->dbBitMap != NULL) {
         WaitBlit();
         FreeBitMap(data->dbBitMap);

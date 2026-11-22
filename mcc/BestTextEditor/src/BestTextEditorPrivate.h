@@ -167,12 +167,12 @@ struct RTEUniGlyph {
  * renders exactly like the font's missing glyph box (that of U+FFFF, which
  * no font maps), so only the box's size and checksum are kept.
  */
-#define RTE_UNI_CHAIN 12
+#define RTE_UNI_CHAIN 24
 #define RTE_UF_UNTRIED 0
 #define RTE_UF_OPEN    1
 #define RTE_UF_FAILED  2
 
-#define RTE_UFK_ENGINE 0 /* ttengine font, or struct OutlineFont * (OS4) */
+#define RTE_UFK_ENGINE 0 /* struct OutlineFont *, AmigaOS 4 only */
 #define RTE_UFK_BITMAP 1 /* struct RTEBitmapFont *, from a .unicode file */
 
 struct RTEUniFont {
@@ -405,7 +405,7 @@ struct RTEData {
     char cfgUniFont[64];
 
     /* Unicode font (BestTextEditorUnicode.c): the slot table lives as long
-     * as the object, the fonts and rastports between setup and cleanup */
+     * as the object, the fonts between setup and cleanup */
     struct RTEUniGlyph *uni;
     UWORD uniCount;
     UWORD uniCap;
@@ -413,11 +413,6 @@ struct RTEData {
     /* [font set][text or code font size][place in the fallback list] */
     struct RTEUniFont uniFonts[2][2][RTE_UNI_CHAIN];
     UWORD uniSize[2];     /* pixel size wanted, 0 = closed */
-    struct ColorMap *uniColorMap;
-    struct RastPort uniRP;      /* copy of the target rastport for drawing */
-    struct RastPort uniMeasure; /* for measuring, no bitmap */
-    BOOL uniRPUsed;
-    BOOL uniMeasureUsed;
 
     /* style used for typed text */
     UBYTE typeStyle;
@@ -681,7 +676,6 @@ UWORD rteUniLookup(struct RTEData *data, CONST_STRPTR text, ULONG len);
 void rteUniSetup(struct RTEData *data, Object *obj);
 void rteUniCleanup(struct RTEData *data);
 void rteUniFreeTable(struct RTEData *data);
-void rteUniDoneTarget(struct RTEData *data);
 LONG rteUniWidth(struct RTEData *data, UWORD style, UWORD glyph);
 BOOL rteUniDraw(struct RTEData *data, struct RastPort *rp, UWORD style,
                 UWORD glyph, LONG x, LONG baseY, LONG pen, LONG clipL,

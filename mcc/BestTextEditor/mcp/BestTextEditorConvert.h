@@ -14,15 +14,21 @@ enum {
     BTEC_STOPPED  /* the progress hook said stop */
 };
 
+#define BTEC_MAX_SIZES 16
+
 struct BteConvert {
     CONST_STRPTR file; /* TrueType or OpenType file */
     CONST_STRPTR name; /* font name, without ".font" */
-    UWORD size;        /* pixel height */
+    UWORD sizes[BTEC_MAX_SIZES]; /* pixel heights to make */
+    UWORD numSizes;
     BOOL everything;   /* also write <size>.unicode with every character */
-    /* called every 64 characters; return FALSE to stop */
-    BOOL (*progress)(APTR user, ULONG done, ULONG total);
+    /* called when a size starts (done 0) and every 64 characters of its
+     * .unicode file; return FALSE to stop */
+    BOOL (*progress)(APTR user, struct BteConvert *c, ULONG done,
+                     ULONG total);
     APTR user;
-    ULONG glyphs; /* out: characters written */
+    UWORD current;     /* out: index in sizes being made */
+    ULONG glyphs;      /* out: characters in each size */
 };
 
 LONG bteConvertFont(struct BteConvert *c);

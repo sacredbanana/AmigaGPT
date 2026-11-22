@@ -618,7 +618,7 @@ static BOOL bteSeekTo(BPTR fh, LONG pos) {
  * offset), then one record per character (see BestTextEditorUnicode.c).
  */
 static LONG bteWriteUnicode(struct BteRender *r, struct BteConvert *c,
-                            CONST_STRPTR path) {
+                            UWORD size, CONST_STRPTR path) {
     ULONG count = 0, cp, done = 0, i;
     ULONG *cps;
     UBYTE *index;
@@ -656,7 +656,7 @@ static LONG bteWriteUnicode(struct BteRender *r, struct BteConvert *c,
     hdr[2] = 'E';
     hdr[3] = 'U';
     put16(hdr + 4, 1); /* version */
-    put16(hdr + 6, c->size);
+    put16(hdr + 6, size);
     put16(hdr + 8, (ULONG)r->ascent);
     put16(hdr + 10, 0);
     put32(hdr + 12, count);
@@ -701,7 +701,7 @@ static LONG bteWriteUnicode(struct BteRender *r, struct BteConvert *c,
         offset += 12 + modulo * g.h;
         done++;
         if ((done & 63) == 0 && c->progress != NULL &&
-            !c->progress(c->user, done, count))
+            !c->progress(c->user, c, done, count))
             rc = BTEC_STOPPED;
     }
     if (rc == BTEC_OK) {
@@ -712,7 +712,7 @@ static LONG bteWriteUnicode(struct BteRender *r, struct BteConvert *c,
     Close(fh);
     if (rc != BTEC_OK)
         DeleteFile((STRPTR)path);
-    c->glyphs += count;
+    c->glyphs = BTE_HICHAR - BTE_LOCHAR + 1 + count;
     FreeVec(cps);
     FreeVec(index);
     return rc;
@@ -750,73 +750,90 @@ struct BteWork {
     char path[320];
 };
 
-LONG bteConvertFont(struct BteConvert *c) {
-    struct BteWork *w;
-    ULONG fileSize = 0, hunkSize = 0;
-    UBYTE *file, *hunk;
+/** Make one size of the font: the Amiga font and, if asked, .unicode */
+static LONG bteConvertSize(struct BteWork *w, struct BteConvert *c,
+                           UWORD size) {
+    ULONG hunkSize = 0;
+    UBYTE *hunk;
     int asc, desc, gap;
     BPTR lock;
     LONG rc;
 
+    /* the pixel size is the distance between baselines, as for any Amiga
+     * font, so the whole height fits */
+    w->r.scale = stbtt_ScaleForPixelHeight(&w->r.info, (float)size);
+    stbtt_GetFontVMetrics(&w->r.info, &asc, &desc, &gap);
+    w->r.ascent = (int)bteFloor(asc * w->r.scale + 0.5);
+    if (w->r.ascent < 1)
+        w->r.ascent = 1;
+    if (w->r.ascent > size)
+        w->r.ascent = size;
+
+    hunk = bteBuildFont(&w->r, c->name, size, w->codeset, &hunkSize);
+    if (hunk == NULL)
+        return BTEC_MEMORY;
+    bteStrCopy(w->dir, "FONTS:", sizeof(w->dir));
+    bteStrCat(w->dir, c->name, sizeof(w->dir));
+    if ((lock = CreateDir((STRPTR)w->dir)) != 0)
+        UnLock(lock);
+    bteStrCopy(w->path, w->dir, sizeof(w->path));
+    bteStrCat(w->path, "/", sizeof(w->path));
+    bteNumCat(w->path, size, sizeof(w->path));
+    rc = BTEC_WRITE;
+    if (bteWriteHunkFile(w->path, hunk, hunkSize) &&
+        bteWriteContents(c->name, size)) {
+        rc = BTEC_OK;
+        c->glyphs = BTE_HICHAR - BTE_LOCHAR + 1;
+    }
+    FreeVec(hunk);
+    if (rc == BTEC_OK && c->everything) {
+        bteStrCat(w->path, ".unicode", sizeof(w->path));
+        rc = bteWriteUnicode(&w->r, c, size, w->path);
+    }
+    return rc;
+}
+
+LONG bteConvertFont(struct BteConvert *c) {
+    struct BteWork *w;
+    ULONG fileSize = 0;
+    UBYTE *file;
+    LONG rc = BTEC_OK;
+    UWORD i;
+
     c->glyphs = 0;
-    if (c->size < 4 || c->size > 128 || c->name == NULL || c->name[0] == '\0')
+    c->current = 0;
+    if (c->numSizes == 0 || c->numSizes > BTEC_MAX_SIZES || c->name == NULL ||
+        c->name[0] == '\0')
         return BTEC_FONT;
+    for (i = 0; i < c->numSizes; i++)
+        if (c->sizes[i] < 4 || c->sizes[i] > 128)
+            return BTEC_FONT;
     w = AllocVec(sizeof(struct BteWork), MEMF_ANY | MEMF_CLEAR);
     if (w == NULL)
         return BTEC_MEMORY;
+    /* read once, for every size */
     file = bteReadFile(c->file, &fileSize);
     if (file == NULL) {
         FreeVec(w);
         return BTEC_READ;
     }
-#define r (w->r)
-#define codeset (w->codeset)
-#define dir (w->dir)
-#define path (w->path)
-    if (!stbtt_InitFont(&r.info, file, stbtt_GetFontOffsetForIndex(file, 0))) {
+    if (!stbtt_InitFont(&w->r.info, file,
+                        stbtt_GetFontOffsetForIndex(file, 0))) {
         FreeVec(file);
         FreeVec(w);
         return BTEC_FONT;
     }
-    /* the pixel size is the distance between baselines, as for any Amiga
-     * font, so the whole height fits */
-    r.scale = stbtt_ScaleForPixelHeight(&r.info, (float)c->size);
-    stbtt_GetFontVMetrics(&r.info, &asc, &desc, &gap);
-    r.ascent = (int)bteFloor(asc * r.scale + 0.5);
-    if (r.ascent < 1)
-        r.ascent = 1;
-    if (r.ascent > c->size)
-        r.ascent = c->size;
-
-    bteSystemCodeset(codeset);
-    rc = BTEC_MEMORY;
-    hunk = bteBuildFont(&r, c->name, c->size, codeset, &hunkSize);
-    if (hunk != NULL) {
-        bteStrCopy(dir, "FONTS:", sizeof(dir));
-        bteStrCat(dir, c->name, sizeof(dir));
-        if ((lock = CreateDir((STRPTR)dir)) != 0)
-            UnLock(lock);
-        bteStrCopy(path, dir, sizeof(path));
-        bteStrCat(path, "/", sizeof(path));
-        bteNumCat(path, c->size, sizeof(path));
-        rc = BTEC_WRITE;
-        if (bteWriteHunkFile(path, hunk, hunkSize) &&
-            bteWriteContents(c->name, c->size)) {
-            rc = BTEC_OK;
-            c->glyphs = BTE_HICHAR - BTE_LOCHAR + 1;
+    bteSystemCodeset(w->codeset);
+    for (i = 0; i < c->numSizes && rc == BTEC_OK; i++) {
+        c->current = i;
+        if (c->progress != NULL && !c->progress(c->user, c, 0, 0)) {
+            rc = BTEC_STOPPED;
+            break;
         }
-        FreeVec(hunk);
-        if (rc == BTEC_OK && c->everything) {
-            bteStrCat(path, ".unicode", sizeof(path));
-            rc = bteWriteUnicode(&r, c, path);
-        }
+        rc = bteConvertSize(w, c, c->sizes[i]);
     }
-    bteFree(r.scratch);
+    bteFree(w->r.scratch);
     FreeVec(file);
     FreeVec(w);
     return rc;
-#undef r
-#undef codeset
-#undef dir
-#undef path
 }

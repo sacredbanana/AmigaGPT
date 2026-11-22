@@ -184,30 +184,19 @@ msgstr "Γραμματοσειρά Unicode"
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT_HELP (32//)"
 msgid ""
-"TrueType font for the characters the text font does not have, such as "
-"Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is "
-"installed."
+"Font for the characters the text font does not have, such as Japanese, "
+"Chinese, Korean or Cyrillic. Make one from a TrueType font with Convert "
+"TrueType font... below."
 msgstr ""
-"Γραμματοσειρά TrueType για τους χαρακτήρες που δεν έχει η γραμματοσειρά "
-"κειμένου, όπως ιαπωνικούς, κινεζικούς, κορεατικούς ή κυριλλικούς. Αφήστε το "
-"κενό για να χρησιμοποιηθεί μια εγκατεστημένη."
+"Γραμματοσειρά για τους χαρακτήρες που δεν έχει η γραμματοσειρά κειμένου, "
+"όπως ιαπωνικούς, κινεζικούς, κορεατικούς ή κυριλλικούς. Δημιουργήστε μία από "
+"μια γραμματοσειρά TrueType με το Μετατροπή γραμματοσειράς TrueType... "
+"παρακάτω."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_ENABLE (33//)"
 msgid "Draw missing characters with the Unicode font"
 msgstr "Σχεδίαση χαρακτήρων που λείπουν με τη γραμματοσειρά Unicode"
-
-#: mcp/BestTextEditorPrefs.c
-msgctxt "MCP_TTENGINE_MISSING (34//)"
-msgid ""
-"ttengine.library is not installed, so TrueType fonts cannot be used "
-"directly.\n"
-"Convert one into a bitmap font below, or install ttengine from Aminet."
-msgstr ""
-"Η ttengine.library δεν είναι εγκατεστημένη, οπότε οι γραμματοσειρές TrueType "
-"δεν μπορούν να χρησιμοποιηθούν απευθείας.\n"
-"Μετατρέψτε μία σε γραμματοσειρά bitmap παρακάτω ή εγκαταστήστε το ttengine "
-"από το Aminet."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON (35//)"
@@ -217,12 +206,12 @@ msgstr "Μετατροπή γραμματοσειράς TrueType..."
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON_HELP (36//)"
 msgid ""
-"Turns a TrueType or OpenType font into an Amiga bitmap font of one size, for "
-"the text, code or Unicode font. It does not need ttengine.library."
+"Turns a TrueType or OpenType font into an Amiga bitmap font in the sizes you "
+"choose, for the text, code or Unicode font."
 msgstr ""
 "Μετατρέπει μια γραμματοσειρά TrueType ή OpenType σε γραμματοσειρά bitmap του "
-"Amiga ενός μεγέθους, για τη γραμματοσειρά κειμένου, κώδικα ή Unicode. Δεν "
-"απαιτεί την ttengine.library."
+"Amiga στα μεγέθη που επιλέγετε, για τη γραμματοσειρά κειμένου, κώδικα ή "
+"Unicode."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_TITLE (37//)"
@@ -246,8 +235,8 @@ msgstr "Η γραμματοσειρά bitmap αποθηκεύεται στο FON
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_SIZE (41//)"
-msgid "Size"
-msgstr "Μέγεθος"
+msgid "Sizes"
+msgstr "Μεγέθη"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_CHARS (42//)"
@@ -291,23 +280,23 @@ msgstr "Επιλέξτε ένα αρχείο γραμματοσειράς TrueTy
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING_SET (50//)"
-msgid "Converting the system character set..."
-msgstr "Μετατροπή του συνόλου χαρακτήρων του συστήματος..."
+msgid "Size %ld: converting the system character set..."
+msgstr "Μέγεθος %ld: μετατροπή του συνόλου χαρακτήρων του συστήματος..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING (51//)"
-msgid "Converting character %ld of %ld..."
-msgstr "Μετατροπή χαρακτήρα %ld από %ld..."
+msgid "Size %ld: converting character %ld of %ld..."
+msgstr "Μέγεθος %ld: μετατροπή χαρακτήρα %ld από %ld..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_DONE (52//)"
-msgid "Saved %s with %ld characters."
-msgstr "Αποθηκεύτηκε το %s με %ld χαρακτήρες."
+msgid "Saved %s in %ld sizes with %ld characters each."
+msgstr "Αποθηκεύτηκε το %s (μεγέθη: %ld, χαρακτήρες ανά μέγεθος: %ld)."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_STOPPED (53//)"
-msgid "Stopped. Only the system character set was saved."
-msgstr "Διακόπηκε. Αποθηκεύτηκε μόνο το σύνολο χαρακτήρων του συστήματος."
+msgid "Stopped. The sizes finished so far were saved."
+msgstr "Διακόπηκε. Τα μεγέθη που ολοκληρώθηκαν έως τώρα αποθηκεύτηκαν."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_ERR_READ (54//)"
@@ -338,3 +327,17 @@ msgstr "Δεν υπάρχει αρκετή μνήμη για τη μετατρο
 msgctxt "MCP_CONVERT_ERR_NAME (58//)"
 msgid "Enter a name for the font."
 msgstr "Πληκτρολογήστε ένα όνομα για τη γραμματοσειρά."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_SIZES_HELP (59//)"
+msgid ""
+"The pixel sizes to make, separated by spaces, for example 13 16 20. Include "
+"the size of your text font."
+msgstr ""
+"Τα μεγέθη σε pixel που θα δημιουργηθούν, χωρισμένα με κενά, για παράδειγμα "
+"13 16 20. Συμπεριλάβετε το μέγεθος της γραμματοσειράς κειμένου σας."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_SIZES (60//)"
+msgid "Enter one or more sizes from 4 to 128."
+msgstr "Πληκτρολογήστε ένα ή περισσότερα μεγέθη από 4 έως 128."

@@ -184,30 +184,18 @@ msgstr "Pisava Unicode"
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT_HELP (32//)"
 msgid ""
-"TrueType font for the characters the text font does not have, such as "
-"Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is "
-"installed."
+"Font for the characters the text font does not have, such as Japanese, "
+"Chinese, Korean or Cyrillic. Make one from a TrueType font with Convert "
+"TrueType font... below."
 msgstr ""
-"Pisava TrueType za znake, ki jih pisava besedila nima, na primer japonske, "
-"kitajske, korejske ali cirilične. Pustite prazno, če želite uporabiti eno od "
-"nameščenih."
+"Pisava za znake, ki jih pisava besedila nima, na primer japonske, kitajske, "
+"korejske ali cirilične. Ustvarite jo iz pisave TrueType z gumbom Pretvori "
+"pisavo TrueType... spodaj."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_ENABLE (33//)"
 msgid "Draw missing characters with the Unicode font"
 msgstr "Manjkajoče znake izriši s pisavo Unicode"
-
-#: mcp/BestTextEditorPrefs.c
-msgctxt "MCP_TTENGINE_MISSING (34//)"
-msgid ""
-"ttengine.library is not installed, so TrueType fonts cannot be used "
-"directly.\n"
-"Convert one into a bitmap font below, or install ttengine from Aminet."
-msgstr ""
-"ttengine.library ni nameščena, zato pisav TrueType ni mogoče uporabiti "
-"neposredno.\n"
-"Spodaj eno pretvorite v bitno pisavo ali namestite ttengine s strežnika "
-"Aminet."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON (35//)"
@@ -217,12 +205,11 @@ msgstr "Pretvori pisavo TrueType..."
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON_HELP (36//)"
 msgid ""
-"Turns a TrueType or OpenType font into an Amiga bitmap font of one size, for "
-"the text, code or Unicode font. It does not need ttengine.library."
+"Turns a TrueType or OpenType font into an Amiga bitmap font in the sizes you "
+"choose, for the text, code or Unicode font."
 msgstr ""
-"Pretvori pisavo TrueType ali OpenType v bitno pisavo za Amigo v eni "
-"velikosti, za pisavo besedila, kode ali Unicode. Ne potrebuje "
-"ttengine.library."
+"Pretvori pisavo TrueType ali OpenType v bitno pisavo za Amigo v izbranih "
+"velikostih, za pisavo besedila, kode ali Unicode."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_TITLE (37//)"
@@ -246,8 +233,8 @@ msgstr "Bitna pisava se shrani v FONTS: pod tem imenom."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_SIZE (41//)"
-msgid "Size"
-msgstr "Velikost"
+msgid "Sizes"
+msgstr "Velikosti"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_CHARS (42//)"
@@ -291,23 +278,23 @@ msgstr "Izberite datoteko pisave TrueType ali OpenType."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING_SET (50//)"
-msgid "Converting the system character set..."
-msgstr "Pretvarjanje sistemskega nabora znakov..."
+msgid "Size %ld: converting the system character set..."
+msgstr "Velikost %ld: pretvarjanje sistemskega nabora znakov..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING (51//)"
-msgid "Converting character %ld of %ld..."
-msgstr "Pretvarjanje znaka %ld od %ld..."
+msgid "Size %ld: converting character %ld of %ld..."
+msgstr "Velikost %ld: pretvarjanje znaka %ld od %ld..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_DONE (52//)"
-msgid "Saved %s with %ld characters."
-msgstr "Shranjeno %s (število znakov: %ld)."
+msgid "Saved %s in %ld sizes with %ld characters each."
+msgstr "Shranjeno %s (število velikosti: %ld, znakov v vsaki: %ld)."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_STOPPED (53//)"
-msgid "Stopped. Only the system character set was saved."
-msgstr "Ustavljeno. Shranjen je bil samo sistemski nabor znakov."
+msgid "Stopped. The sizes finished so far were saved."
+msgstr "Ustavljeno. Velikosti, dokončane do zdaj, so bile shranjene."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_ERR_READ (54//)"
@@ -337,3 +324,17 @@ msgstr "Za pretvorbo te pisave ni dovolj pomnilnika."
 msgctxt "MCP_CONVERT_ERR_NAME (58//)"
 msgid "Enter a name for the font."
 msgstr "Vnesite ime pisave."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_SIZES_HELP (59//)"
+msgid ""
+"The pixel sizes to make, separated by spaces, for example 13 16 20. Include "
+"the size of your text font."
+msgstr ""
+"Velikosti v slikovnih pikah, ki jih želite ustvariti, ločene s presledki, na "
+"primer 13 16 20. Vključite velikost pisave besedila."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_SIZES (60//)"
+msgid "Enter one or more sizes from 4 to 128."
+msgstr "Vnesite eno ali več velikosti od 4 do 128."

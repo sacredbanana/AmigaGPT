@@ -42,10 +42,11 @@
 #define MUICFG_BestTextEditor_ReadBack      (BTE_CFG_BASE + 0x0d) /* image */
 #define MUICFG_BestTextEditor_ReadTextPen   (BTE_CFG_BASE + 0x0e) /* pen  */
 /* Characters the system codeset lacks (Japanese, Chinese, Cyrillic on a
- * Latin-1 system...) are drawn with a TrueType font: a ttengine.library
- * family name on AmigaOS 3 and MorphOS, an outline font ("name.font/size",
- * the size is ignored) on AmigaOS 4. Empty picks a default. */
-#define MUICFG_BestTextEditor_UnicodeFont   (BTE_CFG_BASE + 0x0f) /* string */
+ * Latin-1 system...) come from this font, as the ASL font requester writes
+ * it ("name.font/size"): a font made by the .mcp's TrueType converter (its
+ * <size>.unicode file, at the text size if it was made in that size), or on
+ * AmigaOS 4 also an outline font. Empty uses only the text font's own. */
+#define MUICFG_BestTextEditor_UnicodeFont   (BTE_CFG_BASE + 0x0f) /* font */
 #define MUICFG_BestTextEditor_Unicode       (BTE_CFG_BASE + 0x10) /* bool */
 
 /* Bubble style n (0..7) uses BTE_CFG_BUBBLE(n) + one of the offsets below */

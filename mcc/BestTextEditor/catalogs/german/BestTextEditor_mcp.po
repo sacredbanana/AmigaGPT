@@ -183,30 +183,18 @@ msgstr "Unicode-Schrift"
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT_HELP (32//)"
 msgid ""
-"TrueType font for the characters the text font does not have, such as "
-"Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is "
-"installed."
+"Font for the characters the text font does not have, such as Japanese, "
+"Chinese, Korean or Cyrillic. Make one from a TrueType font with Convert "
+"TrueType font... below."
 msgstr ""
-"TrueType-Schrift für die Zeichen, die der Textschrift fehlen, etwa "
-"Japanisch, Chinesisch, Koreanisch oder Kyrillisch. Leer lassen, um eine "
-"installierte Schrift zu verwenden."
+"Schrift für die Zeichen, die der Textschrift fehlen, etwa Japanisch, "
+"Chinesisch, Koreanisch oder Kyrillisch. Mit TrueType-Schrift umwandeln... "
+"unten lässt sich eine aus einer TrueType-Schrift erstellen."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_ENABLE (33//)"
 msgid "Draw missing characters with the Unicode font"
 msgstr "Fehlende Zeichen mit der Unicode-Schrift darstellen"
-
-#: mcp/BestTextEditorPrefs.c
-msgctxt "MCP_TTENGINE_MISSING (34//)"
-msgid ""
-"ttengine.library is not installed, so TrueType fonts cannot be used "
-"directly.\n"
-"Convert one into a bitmap font below, or install ttengine from Aminet."
-msgstr ""
-"ttengine.library ist nicht installiert, daher können TrueType-Schriften "
-"nicht direkt verwendet werden.\n"
-"Unten eine in eine Bitmap-Schrift umwandeln oder ttengine aus dem Aminet "
-"installieren."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON (35//)"
@@ -216,12 +204,11 @@ msgstr "TrueType-Schrift umwandeln..."
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON_HELP (36//)"
 msgid ""
-"Turns a TrueType or OpenType font into an Amiga bitmap font of one size, for "
-"the text, code or Unicode font. It does not need ttengine.library."
+"Turns a TrueType or OpenType font into an Amiga bitmap font in the sizes you "
+"choose, for the text, code or Unicode font."
 msgstr ""
 "Wandelt eine TrueType- oder OpenType-Schrift in eine Amiga-Bitmap-Schrift in "
-"einer Größe um, für die Text-, Code- oder Unicode-Schrift. ttengine.library "
-"wird dafür nicht benötigt."
+"den gewählten Größen um, für die Text-, Code- oder Unicode-Schrift."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_TITLE (37//)"
@@ -245,8 +232,8 @@ msgstr "Die Bitmap-Schrift wird unter diesem Namen in FONTS: gespeichert."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_SIZE (41//)"
-msgid "Size"
-msgstr "Größe"
+msgid "Sizes"
+msgstr "Größen"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_CHARS (42//)"
@@ -290,23 +277,23 @@ msgstr "TrueType- oder OpenType-Schriftdatei wählen."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING_SET (50//)"
-msgid "Converting the system character set..."
-msgstr "Systemzeichensatz wird umgewandelt..."
+msgid "Size %ld: converting the system character set..."
+msgstr "Größe %ld: Systemzeichensatz wird umgewandelt..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING (51//)"
-msgid "Converting character %ld of %ld..."
-msgstr "Zeichen %ld von %ld wird umgewandelt..."
+msgid "Size %ld: converting character %ld of %ld..."
+msgstr "Größe %ld: Zeichen %ld von %ld wird umgewandelt..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_DONE (52//)"
-msgid "Saved %s with %ld characters."
-msgstr "%s mit %ld Zeichen gespeichert."
+msgid "Saved %s in %ld sizes with %ld characters each."
+msgstr "%s in %ld Größen mit je %ld Zeichen gespeichert."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_STOPPED (53//)"
-msgid "Stopped. Only the system character set was saved."
-msgstr "Angehalten. Nur der Systemzeichensatz wurde gespeichert."
+msgid "Stopped. The sizes finished so far were saved."
+msgstr "Angehalten. Die bisher fertigen Größen wurden gespeichert."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_ERR_READ (54//)"
@@ -337,3 +324,17 @@ msgstr "Nicht genug Speicher, um diese Schrift umzuwandeln."
 msgctxt "MCP_CONVERT_ERR_NAME (58//)"
 msgid "Enter a name for the font."
 msgstr "Namen für die Schrift eingeben."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_SIZES_HELP (59//)"
+msgid ""
+"The pixel sizes to make, separated by spaces, for example 13 16 20. Include "
+"the size of your text font."
+msgstr ""
+"Die zu erstellenden Pixelgrößen, durch Leerzeichen getrennt, zum Beispiel 13 "
+"16 20. Die Größe der Textschrift sollte dabei sein."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_SIZES (60//)"
+msgid "Enter one or more sizes from 4 to 128."
+msgstr "Eine oder mehrere Größen von 4 bis 128 eingeben."

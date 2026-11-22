@@ -183,30 +183,18 @@ msgstr "Police Unicode"
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT_HELP (32//)"
 msgid ""
-"TrueType font for the characters the text font does not have, such as "
-"Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is "
-"installed."
+"Font for the characters the text font does not have, such as Japanese, "
+"Chinese, Korean or Cyrillic. Make one from a TrueType font with Convert "
+"TrueType font... below."
 msgstr ""
-"Police TrueType pour les caractères absents de la police du texte, comme le "
-"japonais, le chinois, le coréen ou le cyrillique. Laissez ce champ vide pour "
-"utiliser une police installée."
+"Police pour les caractères absents de la police du texte, comme le japonais, "
+"le chinois, le coréen ou le cyrillique. Créez-en une à partir d'une police "
+"TrueType avec Convertir une police TrueType... ci-dessous."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_ENABLE (33//)"
 msgid "Draw missing characters with the Unicode font"
 msgstr "Afficher les caractères manquants avec la police Unicode"
-
-#: mcp/BestTextEditorPrefs.c
-msgctxt "MCP_TTENGINE_MISSING (34//)"
-msgid ""
-"ttengine.library is not installed, so TrueType fonts cannot be used "
-"directly.\n"
-"Convert one into a bitmap font below, or install ttengine from Aminet."
-msgstr ""
-"ttengine.library n'est pas installée, les polices TrueType ne peuvent donc "
-"pas être utilisées directement.\n"
-"Convertissez-en une en police bitmap ci-dessous, ou installez ttengine "
-"depuis Aminet."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON (35//)"
@@ -216,12 +204,11 @@ msgstr "Convertir une police TrueType..."
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON_HELP (36//)"
 msgid ""
-"Turns a TrueType or OpenType font into an Amiga bitmap font of one size, for "
-"the text, code or Unicode font. It does not need ttengine.library."
+"Turns a TrueType or OpenType font into an Amiga bitmap font in the sizes you "
+"choose, for the text, code or Unicode font."
 msgstr ""
-"Convertit une police TrueType ou OpenType en police bitmap Amiga d'une seule "
-"taille, pour la police du texte, du code ou Unicode. ttengine.library n'est "
-"pas nécessaire."
+"Convertit une police TrueType ou OpenType en police bitmap Amiga dans les "
+"tailles choisies, pour la police du texte, du code ou Unicode."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_TITLE (37//)"
@@ -245,8 +232,8 @@ msgstr "La police bitmap est enregistrée dans FONTS: sous ce nom."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_SIZE (41//)"
-msgid "Size"
-msgstr "Taille"
+msgid "Sizes"
+msgstr "Tailles"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_CHARS (42//)"
@@ -290,23 +277,23 @@ msgstr "Choisissez un fichier de police TrueType ou OpenType."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING_SET (50//)"
-msgid "Converting the system character set..."
-msgstr "Conversion du jeu de caractères du système..."
+msgid "Size %ld: converting the system character set..."
+msgstr "Taille %ld: conversion du jeu de caractères du système..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING (51//)"
-msgid "Converting character %ld of %ld..."
-msgstr "Conversion du caractère %ld sur %ld..."
+msgid "Size %ld: converting character %ld of %ld..."
+msgstr "Taille %ld: conversion du caractère %ld sur %ld..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_DONE (52//)"
-msgid "Saved %s with %ld characters."
-msgstr "%s enregistré avec %ld caractères."
+msgid "Saved %s in %ld sizes with %ld characters each."
+msgstr "%s enregistré en %ld tailles de %ld caractères chacune."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_STOPPED (53//)"
-msgid "Stopped. Only the system character set was saved."
-msgstr "Arrêté. Seul le jeu de caractères du système a été enregistré."
+msgid "Stopped. The sizes finished so far were saved."
+msgstr "Arrêté. Les tailles déjà terminées ont été enregistrées."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_ERR_READ (54//)"
@@ -336,3 +323,17 @@ msgstr "Mémoire insuffisante pour convertir cette police."
 msgctxt "MCP_CONVERT_ERR_NAME (58//)"
 msgid "Enter a name for the font."
 msgstr "Saisissez un nom pour la police."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_SIZES_HELP (59//)"
+msgid ""
+"The pixel sizes to make, separated by spaces, for example 13 16 20. Include "
+"the size of your text font."
+msgstr ""
+"Les tailles en pixels à créer, séparées par des espaces, par exemple 13 16 "
+"20. Incluez la taille de votre police du texte."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_SIZES (60//)"
+msgid "Enter one or more sizes from 4 to 128."
+msgstr "Saisissez une ou plusieurs tailles de 4 à 128."

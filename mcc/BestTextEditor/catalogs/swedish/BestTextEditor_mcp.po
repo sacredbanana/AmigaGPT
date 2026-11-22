@@ -183,30 +183,18 @@ msgstr "Unicode-typsnitt"
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_FONT_HELP (32//)"
 msgid ""
-"TrueType font for the characters the text font does not have, such as "
-"Japanese, Chinese, Korean or Cyrillic. Leave it empty to use one that is "
-"installed."
+"Font for the characters the text font does not have, such as Japanese, "
+"Chinese, Korean or Cyrillic. Make one from a TrueType font with Convert "
+"TrueType font... below."
 msgstr ""
-"TrueType-typsnitt för de tecken som texttypsnittet saknar, till exempel "
-"japanska, kinesiska, koreanska eller kyrilliska. Lämna tomt för att använda "
-"ett installerat typsnitt."
+"Typsnitt för de tecken som texttypsnittet saknar, till exempel japanska, "
+"kinesiska, koreanska eller kyrilliska. Skapa ett från ett TrueType-typsnitt "
+"med Konvertera TrueType-typsnitt... nedan."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_UNICODE_ENABLE (33//)"
 msgid "Draw missing characters with the Unicode font"
 msgstr "Rita saknade tecken med Unicode-typsnittet"
-
-#: mcp/BestTextEditorPrefs.c
-msgctxt "MCP_TTENGINE_MISSING (34//)"
-msgid ""
-"ttengine.library is not installed, so TrueType fonts cannot be used "
-"directly.\n"
-"Convert one into a bitmap font below, or install ttengine from Aminet."
-msgstr ""
-"ttengine.library är inte installerat, så TrueType-typsnitt kan inte användas "
-"direkt.\n"
-"Konvertera ett till ett bitmappstypsnitt nedan, eller installera ttengine "
-"från Aminet."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON (35//)"
@@ -216,12 +204,11 @@ msgstr "Konvertera TrueType-typsnitt..."
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_BUTTON_HELP (36//)"
 msgid ""
-"Turns a TrueType or OpenType font into an Amiga bitmap font of one size, for "
-"the text, code or Unicode font. It does not need ttengine.library."
+"Turns a TrueType or OpenType font into an Amiga bitmap font in the sizes you "
+"choose, for the text, code or Unicode font."
 msgstr ""
 "Gör om ett TrueType- eller OpenType-typsnitt till ett Amiga-bitmappstypsnitt "
-"i en storlek, för text-, kod- eller Unicode-typsnittet. Kräver inte "
-"ttengine.library."
+"i de storlekar du väljer, för text-, kod- eller Unicode-typsnittet."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_TITLE (37//)"
@@ -245,8 +232,8 @@ msgstr "Bitmappstypsnittet sparas i FONTS: med det här namnet."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_SIZE (41//)"
-msgid "Size"
-msgstr "Storlek"
+msgid "Sizes"
+msgstr "Storlekar"
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_CHARS (42//)"
@@ -290,23 +277,23 @@ msgstr "Välj en TrueType- eller OpenType-typsnittsfil."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING_SET (50//)"
-msgid "Converting the system character set..."
-msgstr "Konverterar systemets teckenuppsättning..."
+msgid "Size %ld: converting the system character set..."
+msgstr "Storlek %ld: konverterar systemets teckenuppsättning..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_WORKING (51//)"
-msgid "Converting character %ld of %ld..."
-msgstr "Konverterar tecken %ld av %ld..."
+msgid "Size %ld: converting character %ld of %ld..."
+msgstr "Storlek %ld: konverterar tecken %ld av %ld..."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_DONE (52//)"
-msgid "Saved %s with %ld characters."
-msgstr "Sparade %s med %ld tecken."
+msgid "Saved %s in %ld sizes with %ld characters each."
+msgstr "Sparade %s i %ld storlekar med %ld tecken vardera."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_STOPPED (53//)"
-msgid "Stopped. Only the system character set was saved."
-msgstr "Stoppad. Bara systemets teckenuppsättning sparades."
+msgid "Stopped. The sizes finished so far were saved."
+msgstr "Stoppad. De storlekar som hann bli klara sparades."
 
 #: mcp/BestTextEditorPrefs.c
 msgctxt "MCP_CONVERT_ERR_READ (54//)"
@@ -338,3 +325,17 @@ msgstr ""
 msgctxt "MCP_CONVERT_ERR_NAME (58//)"
 msgid "Enter a name for the font."
 msgstr "Ange ett namn på typsnittet."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_SIZES_HELP (59//)"
+msgid ""
+"The pixel sizes to make, separated by spaces, for example 13 16 20. Include "
+"the size of your text font."
+msgstr ""
+"Pixelstorlekarna som ska skapas, åtskilda med mellanslag, till exempel 13 16 "
+"20. Ta med storleken på ditt texttypsnitt."
+
+#: mcp/BestTextEditorPrefs.c
+msgctxt "MCP_CONVERT_ERR_SIZES (60//)"
+msgid "Enter one or more sizes from 4 to 128."
+msgstr "Ange en eller flera storlekar från 4 till 128."
