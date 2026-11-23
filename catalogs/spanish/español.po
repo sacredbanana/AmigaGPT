@@ -2290,11 +2290,6 @@ msgid "MCP servers..."
 msgstr "Servidores MCP..."
 
 #: src/AgentPage.c
-msgctxt "STRING_AGENT_IMPORT_SKILL (436//)"
-msgid "Import skill..."
-msgstr "Importar habilidad..."
-
-#: src/AgentPage.c
 msgctxt "STRING_AGENT_SELECT_SKILL (437//)"
 msgid "Select a skill drawer or its SKILL.md file"
 msgstr "Seleccione el cajón de una habilidad o su archivo SKILL.md"
@@ -2525,6 +2520,97 @@ msgstr "El agente ha recibido su mensaje."
 msgctxt "STRING_AGENT_CONTROL_STOPPING (470//)"
 msgid "Stopping the agent..."
 msgstr "Deteniendo el agente..."
+
+#: src/AgentPage.c
+msgctxt "STRING_AGENT_SKILLS (471//)"
+msgid "Skills..."
+msgstr "Habilidades..."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_WINDOW_TITLE (472//)"
+msgid "Skills"
+msgstr "Habilidades"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_NAME (473//)"
+msgid "Name"
+msgstr "Nombre"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_SOURCE (474//)"
+msgid "Source"
+msgstr "Origen"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DESCRIPTION (475//)"
+msgid "Description"
+msgstr "Descripción"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_BUILT_IN (476//)"
+msgid "Built in"
+msgstr "Integrada"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_GLOBAL (477//)"
+msgid "All projects"
+msgstr "Todos los proyectos"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_PROJECT (478//)"
+msgid "This project"
+msgstr "Este proyecto"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_IMPORT (479//)"
+msgid "Import..."
+msgstr "Importar..."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_EDIT (480//)"
+msgid "Edit..."
+msgstr "Editar..."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DELETE (481//)"
+msgid "Delete"
+msgstr "Eliminar"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_CLOSE (482//)"
+msgid "Close"
+msgstr "Cerrar"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DELETE_CONFIRM (483//)"
+msgid ""
+"Delete the skill \"%s\"?\n"
+"Its drawer and every file in it will be deleted."
+msgstr ""
+"¿Eliminar la habilidad \"%s\"?\n"
+"Se eliminarán su cajón y todos los archivos que contiene."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DELETE_BUTTONS (484//)"
+msgid "_Delete|*_Cancel"
+msgstr "_Eliminar|*_Cancelar"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DELETE_FAILED (485//)"
+msgid "The skill could not be deleted."
+msgstr "No se pudo eliminar la habilidad."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_HELP (486//)"
+msgid ""
+"Skills in AMIGAGPT:agent/skills work in every project, skills in the .agents/"
+"skills drawer of a project only in that project. Skills the agent creates or "
+"changes appear here at once. Built-in skills cannot be edited or deleted."
+msgstr ""
+"Las habilidades de AMIGAGPT:agent/skills funcionan en todos los proyectos; "
+"las del cajón .agents/skills de un proyecto, solo en ese proyecto. Las "
+"habilidades que el agente crea o modifica aparecen aquí al instante. Las "
+"habilidades integradas no se pueden editar ni eliminar."
 
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."

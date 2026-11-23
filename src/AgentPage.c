@@ -19,6 +19,7 @@
 #include "AmigaGPTConfig.h"
 #include "gui.h"
 #include "MainWindow.h"
+#include "SkillManagerWindow.h"
 #include <mui/BestTextEditor_mcc.h>
 
 #define AGENT_TRANSCRIPT_INITIAL_CAPACITY 16384
@@ -44,7 +45,7 @@ static Object *agentEffortCycle = NULL;
 static Object *agentModelString = NULL;
 static Object *agentInstructionsButton = NULL;
 static Object *agentMcpButton = NULL;
-static Object *agentImportSkillButton = NULL;
+static Object *agentSkillsButton = NULL;
 static Object *agentNewSessionButton = NULL;
 static Object *agentControlsGroup = NULL;
 static Object *agentOutput = NULL;
@@ -394,6 +395,9 @@ static void refreshSessionTree(void) {
         activeNode != NULL ? (IPTR)activeNode : MUIV_NListtree_Active_Off);
     agentUpdatingSessionTree = FALSE;
     updateTreeButtons();
+    /* The project, and with it the skills, may have changed, or the agent
+     * may have written a skill */
+    refreshSkillManagerWindow();
 }
 
 /* Show the transcript of the current session from the start */
@@ -519,7 +523,7 @@ HOOKPROTONHNONP(AgentNewSessionFunc, void) {
 MakeHook(AgentNewSessionHook, AgentNewSessionFunc);
 
 /* Open a text file in the editor window */
-static void openAgentEditor(CONST_STRPTR path) {
+void agentPageOpenEditor(CONST_STRPTR path) {
     STRPTR text;
     if (agentEditorWindow == NULL || agentEditorText == NULL)
         return;
@@ -536,14 +540,14 @@ static void openAgentEditor(CONST_STRPTR path) {
 HOOKPROTONHNONP(AgentEditInstructionsFunc, void) {
     UBYTE path[AGENT_PATH_LENGTH];
     agentInstructionsPath(path, sizeof(path));
-    openAgentEditor(path);
+    agentPageOpenEditor(path);
 }
 MakeHook(AgentEditInstructionsHook, AgentEditInstructionsFunc);
 
 HOOKPROTONHNONP(AgentEditMcpFunc, void) {
     UBYTE path[AGENT_PATH_LENGTH];
     agentMcpConfigPath(path, sizeof(path));
-    openAgentEditor(path);
+    agentPageOpenEditor(path);
 }
 MakeHook(AgentEditMcpHook, AgentEditMcpFunc);
 
@@ -558,40 +562,13 @@ HOOKPROTONHNONP(AgentEditorSaveFunc, void) {
         FreeVec(text);
     }
     set(agentEditorWindow, MUIA_Window_Open, FALSE);
+    /* A skill's name or description may have changed */
+    refreshSkillManagerWindow();
 }
 MakeHook(AgentEditorSaveHook, AgentEditorSaveFunc);
 
-HOOKPROTONHNONP(AgentImportSkillFunc, void) {
-    struct FileRequester *fileReq =
-        AllocAslRequestTags(ASL_FileRequest, TAG_END);
-    if (fileReq == NULL)
-        return;
-    if (AslRequestTags(fileReq, ASLFR_Window, mainWindow, ASLFR_TitleText,
-                       STRING_AGENT_SELECT_SKILL, ASLFR_RejectIcons, TRUE,
-                       TAG_DONE)) {
-        UBYTE source[AGENT_PATH_LENGTH];
-        UBYTE name[108];
-        UBYTE message[256];
-        strncpy(source, fileReq->fr_Drawer != NULL ? fileReq->fr_Drawer : "",
-                sizeof(source) - 1);
-        source[sizeof(source) - 1] = '\0';
-        /* Choosing SKILL.md itself imports the drawer it is in, so the
-         * files the skill refers to come along */
-        if (fileReq->fr_File != NULL && strlen(fileReq->fr_File) > 0 &&
-            strcasecmp(fileReq->fr_File, "SKILL.md") != 0)
-            AddPart(source, fileReq->fr_File, sizeof(source));
-        if (agentImportSkill(source, name, sizeof(name))) {
-            snprintf(message, sizeof(message), STRING_AGENT_SKILL_IMPORTED,
-                     name);
-            appendBlock(AGENT_OUTPUT_INFO, message);
-            showTranscript();
-        } else {
-            displayError(STRING_AGENT_SKILL_IMPORT_FAILED);
-        }
-    }
-    FreeAslRequest(fileReq);
-}
-MakeHook(AgentImportSkillHook, AgentImportSkillFunc);
+HOOKPROTONHNONP(AgentSkillsFunc, void) { openSkillManagerWindow(); }
+MakeHook(AgentSkillsHook, AgentSkillsFunc);
 
 HOOKPROTONHNONP(AgentSendDeferredFunc, void) {
     struct ChatRequestSettings chatSettings;
@@ -864,7 +841,7 @@ Object *createAgentPage(void) {
                 MUIA_CycleChain, TRUE,
                 MUIA_InputMode, MUIV_InputMode_RelVerify,
             TAG_DONE),
-            Child, agentImportSkillButton = MUI_MakeObject(MUIO_Button, STRING_AGENT_IMPORT_SKILL,
+            Child, agentSkillsButton = MUI_MakeObject(MUIO_Button, STRING_AGENT_SKILLS,
                 MUIA_CycleChain, TRUE,
                 MUIA_InputMode, MUIV_InputMode_RelVerify,
             TAG_DONE),
@@ -892,6 +869,7 @@ void addAgentPageActions(void) {
     if (agentSessionTree == NULL)
         return;
     createAgentEditorWindow();
+    createSkillManagerWindow();
     agentSetRequesterWindow(mainWindowObject);
     /* Shown instead of the program's windows while the agent operates the
      * desktop */
@@ -921,8 +899,8 @@ void addAgentPageActions(void) {
              &AgentEditInstructionsHook);
     DoMethod(agentMcpButton, MUIM_Notify, MUIA_Pressed, FALSE, agentMcpButton,
              2, MUIM_CallHook, &AgentEditMcpHook);
-    DoMethod(agentImportSkillButton, MUIM_Notify, MUIA_Pressed, FALSE,
-             agentImportSkillButton, 2, MUIM_CallHook, &AgentImportSkillHook);
+    DoMethod(agentSkillsButton, MUIM_Notify, MUIA_Pressed, FALSE,
+             agentSkillsButton, 2, MUIM_CallHook, &AgentSkillsHook);
     DoMethod(agentNewSessionButton, MUIM_Notify, MUIA_Pressed, FALSE,
              agentNewSessionButton, 2, MUIM_CallHook, &AgentNewSessionHook);
     DoMethod(agentSendButton, MUIM_Notify, MUIA_Pressed, FALSE,

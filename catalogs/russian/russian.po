@@ -2280,11 +2280,6 @@ msgid "MCP servers..."
 msgstr "Серверы MCP..."
 
 #: src/AgentPage.c
-msgctxt "STRING_AGENT_IMPORT_SKILL (436//)"
-msgid "Import skill..."
-msgstr "Импорт навыка..."
-
-#: src/AgentPage.c
 msgctxt "STRING_AGENT_SELECT_SKILL (437//)"
 msgid "Select a skill drawer or its SKILL.md file"
 msgstr "Выберите ящик навыка или его файл SKILL.md"
@@ -2513,6 +2508,97 @@ msgstr "Агент получил ваше сообщение."
 msgctxt "STRING_AGENT_CONTROL_STOPPING (470//)"
 msgid "Stopping the agent..."
 msgstr "Остановка агента..."
+
+#: src/AgentPage.c
+msgctxt "STRING_AGENT_SKILLS (471//)"
+msgid "Skills..."
+msgstr "Навыки..."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_WINDOW_TITLE (472//)"
+msgid "Skills"
+msgstr "Навыки"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_NAME (473//)"
+msgid "Name"
+msgstr "Название"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_SOURCE (474//)"
+msgid "Source"
+msgstr "Источник"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DESCRIPTION (475//)"
+msgid "Description"
+msgstr "Описание"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_BUILT_IN (476//)"
+msgid "Built in"
+msgstr "Встроенный"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_GLOBAL (477//)"
+msgid "All projects"
+msgstr "Все проекты"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_PROJECT (478//)"
+msgid "This project"
+msgstr "Этот проект"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_IMPORT (479//)"
+msgid "Import..."
+msgstr "Импорт..."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_EDIT (480//)"
+msgid "Edit..."
+msgstr "Изменить..."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DELETE (481//)"
+msgid "Delete"
+msgstr "Удалить"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_CLOSE (482//)"
+msgid "Close"
+msgstr "Закрыть"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DELETE_CONFIRM (483//)"
+msgid ""
+"Delete the skill \"%s\"?\n"
+"Its drawer and every file in it will be deleted."
+msgstr ""
+"Удалить навык \"%s\"?\n"
+"Его ящик и все файлы в нём будут удалены."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DELETE_BUTTONS (484//)"
+msgid "_Delete|*_Cancel"
+msgstr "_Удалить|*_Отмена"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DELETE_FAILED (485//)"
+msgid "The skill could not be deleted."
+msgstr "Не удалось удалить навык."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_HELP (486//)"
+msgid ""
+"Skills in AMIGAGPT:agent/skills work in every project, skills in the .agents/"
+"skills drawer of a project only in that project. Skills the agent creates or "
+"changes appear here at once. Built-in skills cannot be edited or deleted."
+msgstr ""
+"Навыки из AMIGAGPT:agent/skills работают во всех проектах, а навыки из "
+"ящика .agents/skills проекта работают только в этом проекте. Навыки, которые "
+"агент создаёт или изменяет, сразу появляются здесь. Встроенные навыки нельзя "
+"изменить или удалить."
 
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."

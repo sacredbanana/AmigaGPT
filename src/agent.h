@@ -219,6 +219,46 @@ void agentMcpConfigPath(STRPTR buffer, ULONG size);
 BOOL agentImportSkill(CONST_STRPTR source, STRPTR nameOut, ULONG nameSize);
 
 /**
+ * Where a skill comes from
+ **/
+typedef enum {
+    /* Part of the program. It cannot be edited or deleted */
+    AGENT_SKILL_BUILT_IN = 0,
+    /* AMIGAGPT:agent/skills, for every project */
+    AGENT_SKILL_GLOBAL,
+    /* The .agents/skills (or .claude/skills) drawer of the active project */
+    AGENT_SKILL_PROJECT
+} AgentSkillScope;
+
+/**
+ * Look for skills again, for the active project. The agent does this
+ * itself before each task and after it writes a SKILL.md file.
+ **/
+void agentReloadSkills(void);
+
+/** The number of skills found by the last look */
+ULONG agentSkillCount(void);
+
+/** The name of a skill in UTF-8 */
+CONST_STRPTR agentSkillName(ULONG index);
+
+/** The description of a skill in UTF-8 */
+CONST_STRPTR agentSkillDescription(ULONG index);
+
+/** The SKILL.md file of a skill in the local character set, or "" for a
+ * built-in skill */
+CONST_STRPTR agentSkillFile(ULONG index);
+
+AgentSkillScope agentSkillScope(ULONG index);
+
+/**
+ * Delete the drawer of a skill and everything in it. Built-in skills cannot
+ * be deleted, and nothing is deleted while the agent is working.
+ * @return TRUE if it was deleted
+ **/
+BOOL agentDeleteSkill(ULONG index);
+
+/**
  * Start a new, empty session. The current one stays in the session list.
  * The new session is saved once it has its first prompt.
  **/

@@ -2275,11 +2275,6 @@ msgid "MCP servers..."
 msgstr "MCP serveri..."
 
 #: src/AgentPage.c
-msgctxt "STRING_AGENT_IMPORT_SKILL (436//)"
-msgid "Import skill..."
-msgstr "Uvezi vještinu..."
-
-#: src/AgentPage.c
 msgctxt "STRING_AGENT_SELECT_SKILL (437//)"
 msgid "Select a skill drawer or its SKILL.md file"
 msgstr "Odaberite ladicu vještine ili njenu datoteku SKILL.md"
@@ -2508,6 +2503,97 @@ msgstr "Agent je primio vašu poruku."
 msgctxt "STRING_AGENT_CONTROL_STOPPING (470//)"
 msgid "Stopping the agent..."
 msgstr "Zaustavljanje agenta..."
+
+#: src/AgentPage.c
+msgctxt "STRING_AGENT_SKILLS (471//)"
+msgid "Skills..."
+msgstr "Vještine..."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_WINDOW_TITLE (472//)"
+msgid "Skills"
+msgstr "Vještine"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_NAME (473//)"
+msgid "Name"
+msgstr "Naziv"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_SOURCE (474//)"
+msgid "Source"
+msgstr "Izvor"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DESCRIPTION (475//)"
+msgid "Description"
+msgstr "Opis"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_BUILT_IN (476//)"
+msgid "Built in"
+msgstr "Ugrađena"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_GLOBAL (477//)"
+msgid "All projects"
+msgstr "Svi projekti"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_PROJECT (478//)"
+msgid "This project"
+msgstr "Ovaj projekat"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_IMPORT (479//)"
+msgid "Import..."
+msgstr "Uvezi..."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_EDIT (480//)"
+msgid "Edit..."
+msgstr "Uredi..."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DELETE (481//)"
+msgid "Delete"
+msgstr "Izbriši"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_CLOSE (482//)"
+msgid "Close"
+msgstr "Zatvori"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DELETE_CONFIRM (483//)"
+msgid ""
+"Delete the skill \"%s\"?\n"
+"Its drawer and every file in it will be deleted."
+msgstr ""
+"Izbrisati vještinu \"%s\"?\n"
+"Njena ladica i sve datoteke u njoj bit će izbrisane."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DELETE_BUTTONS (484//)"
+msgid "_Delete|*_Cancel"
+msgstr "_Izbriši|*_Otkaži"
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_DELETE_FAILED (485//)"
+msgid "The skill could not be deleted."
+msgstr "Vještinu nije bilo moguće izbrisati."
+
+#: src/SkillManagerWindow.c
+msgctxt "STRING_SKILLS_HELP (486//)"
+msgid ""
+"Skills in AMIGAGPT:agent/skills work in every project, skills in the .agents/"
+"skills drawer of a project only in that project. Skills the agent creates or "
+"changes appear here at once. Built-in skills cannot be edited or deleted."
+msgstr ""
+"Vještine u AMIGAGPT:agent/skills rade u svakom projektu, a vještine u "
+"ladici .agents/skills projekta samo u tom projektu. Vještine koje agent "
+"kreira ili promijeni odmah se pojavljuju ovdje. Ugrađene vještine se ne mogu "
+"uređivati ni brisati."
 
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."

@@ -218,7 +218,13 @@ There is no limit on the number of steps the agent takes for one task: it works 
 
 **Instructions.** **Instructions...** opens the `AGENTS.md` file of the active project (or the global one when no project is active). Whatever you write there is given to the agent at the start of every task: what the project is, how to build it, rules to follow. The global file applies to every project. `/init` has the agent write one for you by exploring the project.
 
-**Skills.** A skill is a drawer holding a `SKILL.md` file: a short header with a `name` and `description`, followed by instructions for one kind of task. The agent sees the names and descriptions and loads a skill when a task calls for it. Skills use the open Agent Skills layout, so skills written for other agents can be used as they are. **Import skill...** copies a skill drawer into `AMIGAGPT:agent/skills/`, `/import-skill` does the same from a path or a web address, and `/create-skill <description>` has the agent write a new one.
+A `CLAUDE.md` next to `AGENTS.md` is read too, so projects set up for other agents work as they are, and a line holding only `@file` brings in that file. When the agent works with a file in a drawer below the project, it also reads the `AGENTS.md` and `CLAUDE.md` of every drawer on the way there and follows them for work in those drawers; outside a project it reads those of every drawer from the root of the volume down. The agent keeps these files up to date for the agents that come after it: when you ask it to remember something, or it learns something lasting (how to build the project, a pitfall it ran into), it adds a short note to the fitting file. In the Ask approval mode it asks you first.
+
+**Skills.** A skill is a drawer holding a `SKILL.md` file: a short header with a `name` and `description`, followed by instructions for one kind of task. The agent sees the names and descriptions and loads a skill when a task calls for it. Skills use the open Agent Skills layout, so skills written for other agents can be used as they are.
+
+**Skills...** opens the Skills window, which lists the skills the active project can use and where each comes from (built in, all projects in `AMIGAGPT:agent/skills/`, or this project's `.agents/skills/`). **Import...** copies a skill drawer into `AMIGAGPT:agent/skills/`, **Edit...** (or a double-click) opens its `SKILL.md` in the editor, and **Delete** removes its drawer.
+
+The built-in `skill-creator` skill teaches the agent how to write and change skills. Ask it to make a skill, or to turn a task it just did into one, and it writes it into the skills drawer, where it can be used at once and appears in the Skills window without an import. Built-in skills cannot be edited or deleted. `/import-skill` imports from a path or a web address, and `/create-skill <description>` has the agent write a new skill with `skill-creator`.
 
 **Commands.** Messages starting with `/` are commands:
 
@@ -256,7 +262,7 @@ Your own commands are Markdown files in a `commands` drawer: `commands/review.md
 
 Their tools appear to the agent as `mcp__<server>__<tool>`. Only servers reached over HTTP are supported; servers that are started as a local program are not, because those are Node or Python programs that do not run on the Amiga.
 
-**Where things live.** Global files are in `AMIGAGPT:agent/` (`AGENTS.md`, `mcp.json`, `skills/`, `commands/`, `agents/`). A project can add its own `AGENTS.md` in its drawer, and `skills/`, `commands/`, `agents/` and `mcp.json` in a `.agents` drawer inside it (`.claude` is read too). A project entry replaces a global one of the same name.
+**Where things live.** Global files are in `AMIGAGPT:agent/` (`AGENTS.md`, `mcp.json`, `skills/`, `commands/`, `agents/`). A project can add its own `AGENTS.md` (or `CLAUDE.md`) in its drawer and in any drawer below it, and `skills/`, `commands/`, `agents/` and `mcp.json` in a `.agents` drawer inside it (`.claude` is read too). A project entry replaces a global one of the same name.
 
 The current session is picked up again the next time AmigaGPT starts. When a session grows very long its oldest turns are dropped.
 

@@ -43,6 +43,13 @@ void agentPageWindowOpened(void);
 void agentPageColorButtons(void);
 
 /**
+ * Open a text file for editing in the agent's editor window. Saving writes
+ * it back.
+ * @param path the file in the local character set
+ **/
+void agentPageOpenEditor(CONST_STRPTR path);
+
+/**
  * Lock or unlock the Agent tab while a request is running
  **/
 void agentPageSetBusy(BOOL busy);

@@ -705,11 +705,23 @@ The agent uses the chat model of the active chat provider unless you type anothe
 
 @{b}Instructions...@{ub} opens the @{i}AGENTS.md@{ui} file of the active project, or the global one when no project is active. Whatever you write there is given to the agent at the start of every task: what the project is, how to build it, rules to follow. The global file applies to every project. The @{i}/init@{ui} command has the agent write one for you.
 
+The agent also reads a @{i}CLAUDE.md@{ui} file next to @{i}AGENTS.md@{ui}, so projects set up for other agents work as they are. A line holding only @{i}@file@{ui} brings in that file. When the agent works with a file in a drawer below the project, it also reads the @{i}AGENTS.md@{ui} and @{i}CLAUDE.md@{ui} files of every drawer on the way there, and follows them for work in those drawers. Outside a project it reads those of every drawer from the root of the volume down.
+
+The agent keeps these files up to date for the agents that come after it: when you ask it to remember something, or it learns something lasting such as how to build the project or a pitfall it ran into, it adds a short note to the fitting file. In the Ask approval mode it asks you before changing a file.
+
 @{b}@{u}Skills@{uu}@{ub}
 
 A skill is a drawer holding a @{i}SKILL.md@{ui} file: a short header with a name and a description, followed by instructions for one kind of task. The agent sees the names and descriptions and loads a skill when a task calls for it. Skills written for other agents in the Agent Skills layout can be used as they are.
 
-@{b}Import skill...@{ub} copies a skill drawer into @{i}AMIGAGPT:agent/skills/@{ui}. The @{i}/import-skill@{ui} command does the same from a path or a web address, and @{i}/create-skill@{ui} has the agent write a new one.
+@{b}Skills...@{ub} opens the Skills window, which lists the skills the active project can use and where each comes from: built in, all projects (@{i}AMIGAGPT:agent/skills/@{ui}) or this project (its @{i}.agents/skills/@{ui} drawer).
+
+  @{b}Import...@{ub}   copy a skill drawer into @{i}AMIGAGPT:agent/skills/@{ui}
+  @{b}Edit...@{ub}     open the skill's @{i}SKILL.md@{ui} in the editor (or double-click it)
+  @{b}Delete@{ub}      delete the skill's drawer and every file in it
+
+The built-in @{i}skill-creator@{ui} skill teaches the agent how to write and change skills. Ask it to make a skill, or to turn a task it just did into one, and it writes the skill into the skills drawer, where it can be used at once and shows up in the Skills window without being imported. Built-in skills cannot be edited or deleted.
+
+The @{i}/import-skill@{ui} command imports from a path or a web address, and @{i}/create-skill@{ui} has the agent write a new skill with @{i}skill-creator@{ui}.
 
 @{b}@{u}Commands@{uu}@{ub}
 
@@ -751,7 +763,7 @@ Only servers reached over the network are supported. Servers that are started as
 
 @{b}@{u}Where things are kept@{uu}@{ub}
 
-Global files are in @{i}AMIGAGPT:agent/@{ui}: @{i}AGENTS.md@{ui}, @{i}mcp.json@{ui}, @{i}skills/@{ui}, @{i}commands/@{ui} and @{i}agents/@{ui}. A project can have its own @{i}AGENTS.md@{ui} in its drawer, and @{i}skills/@{ui}, @{i}commands/@{ui}, @{i}agents/@{ui} and @{i}mcp.json@{ui} in a @{i}.agents@{ui} drawer inside it. A project entry replaces a global one of the same name.
+Global files are in @{i}AMIGAGPT:agent/@{ui}: @{i}AGENTS.md@{ui}, @{i}mcp.json@{ui}, @{i}skills/@{ui}, @{i}commands/@{ui} and @{i}agents/@{ui}. A project can have its own @{i}AGENTS.md@{ui} (or @{i}CLAUDE.md@{ui}) in its drawer and in any drawer below it, and @{i}skills/@{ui}, @{i}commands/@{ui}, @{i}agents/@{ui} and @{i}mcp.json@{ui} in a @{i}.agents@{ui} drawer inside it. A project entry replaces a global one of the same name.
 
 The session is kept between runs until you start a new one.
 

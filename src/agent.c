@@ -186,6 +186,111 @@ static const struct AgentToolDefinition BUILT_IN_TOOLS[] = {
      "complete task\"}},\"required\":[\"agent\",\"prompt\"]}"},
     {NULL, AGENT_TOOL_SAFE, NULL, NULL}};
 
+/**
+ * Skills that are part of the program. They come first in the skill list,
+ * so a skill on disk cannot take their name, and they cannot be edited or
+ * deleted.
+ **/
+struct AgentBuiltInSkill {
+    CONST_STRPTR name;
+    CONST_STRPTR description;
+    CONST_STRPTR body;
+};
+
+static const struct AgentBuiltInSkill BUILT_IN_SKILLS[] = {
+    {"skill-creator",
+     "Create a new skill or change an existing one. Use it whenever the user "
+     "asks for a skill to be made, written, improved, fixed, renamed or "
+     "deleted, or to turn a task you just did into a skill.",
+     "# Skill creator\n"
+     "\n"
+     "A skill is a set of instructions for one kind of task. AmigaGPT finds "
+     "skills by looking in the skills drawers, so a skill you write there is "
+     "available at once: it can be loaded with load_skill straight away, "
+     "appears in the user's Skills window and can be run as /<name>. There "
+     "is no separate import step.\n"
+     "\n"
+     "## Where skills live\n"
+     "\n"
+     "- Skills for every project: " AGENT_GLOBAL_SKILLS_DIR "/<name>/SKILL.md\n"
+     "- Skills for one project only: <project drawer>/.agents/skills/<name>/"
+     "SKILL.md\n"
+     "\n"
+     "Put a new skill in " AGENT_GLOBAL_SKILLS_DIR " unless the user says it "
+     "belongs to the active project only.\n"
+     "\n"
+     "## What a skill looks like\n"
+     "\n"
+     "A skill is a drawer named after the skill holding a file SKILL.md, "
+     "which starts with a front matter block:\n"
+     "\n"
+     "---\n"
+     "name: the-skill-name\n"
+     "description: What the skill does and when to use it.\n"
+     "---\n"
+     "\n"
+     "followed by the instructions.\n"
+     "\n"
+     "- name: lower case letters, digits and hyphens, at most 64 characters, "
+     "the same as the drawer name. skill-creator is taken by this built-in "
+     "skill.\n"
+     "- description: one line of one or two sentences. An agent decides "
+     "from the description alone whether to load the skill, so say what it "
+     "does and name the tasks and words that should make an agent use it.\n"
+     "- The instructions: clear numbered steps an agent can follow without "
+     "guessing, with the exact AmigaDOS commands, ARexx commands, paths and "
+     "settings it needs, what to check at the end and what to do when a "
+     "step fails. Write for an agent that knows nothing about the task.\n"
+     "- Keep SKILL.md short, a few hundred lines at most. Put long reference "
+     "material, examples and scripts in further files in the same drawer "
+     "(e.g. reference.md or scripts/backup.rexx), and say in SKILL.md what "
+     "each file holds and when to read it.\n"
+     "- Write every file in plain ISO 8859-1 text: no emoji, typographic "
+     "quotes or long dashes, since other Amiga programs read these files.\n"
+     "\n"
+     "## Creating a skill\n"
+     "\n"
+     "1. Work out what the skill is for: the tasks it covers, the steps, the "
+     "commands and the result. Take what you can from the request and from "
+     "this conversation (a task you just carried out is a good basis). Ask "
+     "the user only about what you cannot find out yourself.\n"
+     "2. Pick a name and check with list_directory that "
+     AGENT_GLOBAL_SKILLS_DIR " (or the project's .agents/skills drawer) has "
+     "no drawer of that name yet. If it has, ask the user whether to change "
+     "that skill instead.\n"
+     "3. Write SKILL.md with write_file, which creates the drawers it needs, "
+     "then any further files.\n"
+     "4. Read SKILL.md back with load_skill to check the front matter was "
+     "understood.\n"
+     "5. Tell the user the name of the skill, where it is, and that it can "
+     "be run as /<name>.\n"
+     "\n"
+     "When the user gives you a skill from somewhere else (a drawer, a "
+     "SKILL.md file or a web address), copy it into the skills drawer: read "
+     "or fetch_url it, then write it with write_file, keeping its name. A "
+     "skill written for another agent can be used as it is, but change "
+     "anything that only works on Unix or Windows into its AmigaDOS "
+     "equivalent.\n"
+     "\n"
+     "## Changing a skill\n"
+     "\n"
+     "1. Load it with load_skill, which shows its drawer and its "
+     "instructions, and read its other files if the change concerns them.\n"
+     "2. Make focused changes with edit_file and keep the front matter "
+     "intact. Rewrite the whole file with write_file only when most of it "
+     "changes.\n"
+     "3. To rename a skill, change its name: line and rename its drawer to "
+     "match (with the shell command rename).\n"
+     "4. Tell the user what you changed.\n"
+     "\n"
+     "## Deleting a skill\n"
+     "\n"
+     "Only when the user asks for it: delete its drawer with the shell "
+     "command delete \"<drawer>\" ALL. Built-in skills such as this one "
+     "cannot be changed or deleted. The user can also import, edit and "
+     "delete skills in the Skills window of the Agent tab.\n"},
+    {NULL, NULL, NULL}};
+
 static struct json_object *settings = NULL;
 static struct json_object *history = NULL;
 /* The saved sessions, newest first: {"id","title","project","created",
@@ -197,6 +302,9 @@ static ULONG sessionSerial = 0;
 static struct json_object *skills = NULL;
 static struct json_object *commands = NULL;
 static struct json_object *subagents = NULL;
+/* The instruction files and drawers already given to the model in this
+ * session, as a set of lower case keys "f:<file>" and "d:<drawer>" */
+static struct json_object *instructionsSeen = NULL;
 static APTR requesterWindow = NULL;
 static UBYTE effectiveModelBuffer[256];
 static ULONG commandCounter = 0;
@@ -919,6 +1027,8 @@ struct CatalogScan {
     CONST_STRPTR directory;
     struct json_object *array;
     BOOL skillDirectories;
+    /* "global" or "project" */
+    CONST_STRPTR scope;
 };
 
 static void catalogEntryFound(CONST_STRPTR name, BOOL isDirectory,
@@ -970,6 +1080,8 @@ static void catalogEntryFound(CONST_STRPTR name, BOOL isDirectory,
         json_object_object_add(entry, "description",
                                json_object_new_string(description));
         json_object_object_add(entry, "file", json_object_new_string(file));
+        json_object_object_add(entry, "scope",
+                               json_object_new_string(scan->scope));
         json_object_object_add(entry, "directory",
                                json_object_new_string(
                                    scan->skillDirectories
@@ -990,46 +1102,96 @@ static void catalogEntryFound(CONST_STRPTR name, BOOL isDirectory,
 
 static void scanCatalogDirectory(CONST_STRPTR directory,
                                  struct json_object *array,
-                                 BOOL skillDirectories) {
+                                 BOOL skillDirectories, CONST_STRPTR scope) {
     struct CatalogScan scan;
     scan.directory = directory;
     scan.array = array;
     scan.skillDirectories = skillDirectories;
+    scan.scope = scope;
     scanDirectory(directory, catalogEntryFound, &scan);
 }
 
-/* Find every skill, command and subagent the active project can use */
-static void loadCatalog(void) {
-    static CONST_STRPTR projectFolders[] = {".agents", ".claude", NULL};
+static const struct AgentBuiltInSkill *findBuiltInSkill(CONST_STRPTR name) {
+    ULONG i;
+    for (i = 0; name != NULL && BUILT_IN_SKILLS[i].name != NULL; i++) {
+        if (strcasecmp(BUILT_IN_SKILLS[i].name, name) == 0)
+            return &BUILT_IN_SKILLS[i];
+    }
+    return NULL;
+}
+
+/* The drawers of the active project that may hold skills, commands and
+ * subagents */
+static CONST_STRPTR PROJECT_AGENT_FOLDERS[] = {".agents", ".claude", NULL};
+
+/**
+ * Find every skill the active project can use. This can run in the middle
+ * of a task, as nothing keeps hold of a skill entry across a tool call.
+ **/
+static void loadSkillCatalog(void) {
     CONST_STRPTR project = activeProjectPath();
     ULONG i;
 
     if (skills != NULL)
         json_object_put(skills);
+    skills = json_object_new_array();
+
+    /* Built-in skills first, so no skill on disk can take their place */
+    for (i = 0; BUILT_IN_SKILLS[i].name != NULL; i++) {
+        struct json_object *entry = json_object_new_object();
+        json_object_object_add(entry, "name",
+                               json_object_new_string(BUILT_IN_SKILLS[i].name));
+        json_object_object_add(
+            entry, "description",
+            json_object_new_string(BUILT_IN_SKILLS[i].description));
+        json_object_object_add(entry, "file", json_object_new_string(""));
+        json_object_object_add(entry, "scope",
+                               json_object_new_string("builtin"));
+        json_object_object_add(entry, "directory",
+                               json_object_new_string(AGENT_GLOBAL_SKILLS_DIR));
+        json_object_array_add(skills, entry);
+    }
+    if (project[0] != '\0') {
+        for (i = 0; PROJECT_AGENT_FOLDERS[i] != NULL; i++) {
+            UBYTE base[AGENT_PATH_LENGTH];
+            UBYTE directory[AGENT_PATH_LENGTH];
+            joinPath(base, sizeof(base), project, PROJECT_AGENT_FOLDERS[i]);
+            joinPath(directory, sizeof(directory), base, "skills");
+            scanCatalogDirectory(directory, skills, TRUE, "project");
+        }
+    }
+    scanCatalogDirectory(AGENT_GLOBAL_SKILLS_DIR, skills, TRUE, "global");
+}
+
+/**
+ * Find every skill, command and subagent the active project can use. Only
+ * between tasks: a running subagent keeps hold of its entry.
+ **/
+static void loadCatalog(void) {
+    CONST_STRPTR project = activeProjectPath();
+    ULONG i;
+
+    loadSkillCatalog();
     if (commands != NULL)
         json_object_put(commands);
     if (subagents != NULL)
         json_object_put(subagents);
-    skills = json_object_new_array();
     commands = json_object_new_array();
     subagents = json_object_new_array();
 
     if (project[0] != '\0') {
-        for (i = 0; projectFolders[i] != NULL; i++) {
+        for (i = 0; PROJECT_AGENT_FOLDERS[i] != NULL; i++) {
             UBYTE base[AGENT_PATH_LENGTH];
             UBYTE directory[AGENT_PATH_LENGTH];
-            joinPath(base, sizeof(base), project, projectFolders[i]);
-            joinPath(directory, sizeof(directory), base, "skills");
-            scanCatalogDirectory(directory, skills, TRUE);
+            joinPath(base, sizeof(base), project, PROJECT_AGENT_FOLDERS[i]);
             joinPath(directory, sizeof(directory), base, "commands");
-            scanCatalogDirectory(directory, commands, FALSE);
+            scanCatalogDirectory(directory, commands, FALSE, "project");
             joinPath(directory, sizeof(directory), base, "agents");
-            scanCatalogDirectory(directory, subagents, FALSE);
+            scanCatalogDirectory(directory, subagents, FALSE, "project");
         }
     }
-    scanCatalogDirectory(AGENT_GLOBAL_SKILLS_DIR, skills, TRUE);
-    scanCatalogDirectory(AGENT_GLOBAL_COMMANDS_DIR, commands, FALSE);
-    scanCatalogDirectory(AGENT_GLOBAL_AGENTS_DIR, subagents, FALSE);
+    scanCatalogDirectory(AGENT_GLOBAL_COMMANDS_DIR, commands, FALSE, "global");
+    scanCatalogDirectory(AGENT_GLOBAL_AGENTS_DIR, subagents, FALSE, "global");
 }
 
 static void describeCatalog(struct AgentBuffer *buffer,
@@ -1054,9 +1216,92 @@ static void describeCatalog(struct AgentBuffer *buffer,
  * System prompt
  * ---------------------------------------------------------------------- */
 
-static void appendInstructionFile(struct AgentBuffer *buffer,
-                                  CONST_STRPTR path, CONST_STRPTR heading) {
+#define AGENT_MAX_IMPORT_DEPTH 3
+#define AGENT_MAX_INSTRUCTION_DRAWERS 16
+
+/* The names an instruction file may have, in the order they are read */
+static CONST_STRPTR INSTRUCTION_FILE_NAMES[] = {"AGENTS.md", "CLAUDE.md",
+                                                NULL};
+
+/**
+ * Add a key to a set of paths, ignoring case as AmigaDOS does
+ * @return TRUE if it was not in the set yet
+ **/
+static BOOL markSeen(struct json_object *set, CONST_STRPTR prefix,
+                     CONST_STRPTR path) {
+    UBYTE key[AGENT_PATH_LENGTH + 4];
+    STRPTR p;
+    if (set == NULL)
+        return TRUE;
+    snprintf(key, sizeof(key), "%s%s", prefix, path);
+    for (p = key; *p != '\0'; p++) {
+        if (*p >= 'A' && *p <= 'Z')
+            *p += 'a' - 'A';
+    }
+    if (json_object_object_get_ex(set, key, NULL))
+        return FALSE;
+    json_object_object_add(set, key, json_object_new_boolean(TRUE));
+    return TRUE;
+}
+
+static struct json_object *sessionInstructionsSeen(void) {
+    if (instructionsSeen == NULL)
+        instructionsSeen = json_object_new_object();
+    return instructionsSeen;
+}
+
+/* A new session starts without any instructions from drawers */
+static void forgetSeenInstructions(void) {
+    if (instructionsSeen != NULL)
+        json_object_put(instructionsSeen);
+    instructionsSeen = NULL;
+}
+
+/**
+ * The full name of a file or drawer, so the same one reached through an
+ * assign or another path is recognised
+ * @return TRUE if it exists
+ **/
+static BOOL canonicalPath(CONST_STRPTR path, STRPTR out, ULONG size) {
+    BPTR lock = Lock(path, SHARED_LOCK);
+    BOOL named = FALSE;
+    if (lock != 0) {
+        named = NameFromLock(lock, out, (LONG)size) ? TRUE : FALSE;
+        UnLock(lock);
+    }
+    if (!named) {
+        strncpy(out, path, size - 1);
+        out[size - 1] = '\0';
+    }
+    return lock != 0;
+}
+
+/* Whether a text has more in it than blank lines and headings */
+static BOOL hasInstructions(CONST_STRPTR text) {
+    CONST_STRPTR line = text;
+    while (line != NULL && *line != '\0') {
+        CONST_STRPTR p = line;
+        while (*p == ' ' || *p == '\t' || *p == '\r')
+            p++;
+        if (*p != '\n' && *p != '\0' && *p != '#')
+            return TRUE;
+        line = strchr(line, '\n');
+        if (line != NULL)
+            line++;
+    }
+    return FALSE;
+}
+
+/**
+ * Add the text of an instruction file. A line holding only @path brings in
+ * that file in its place, as Claude Code does, unless it was given already.
+ * @param path the full name of the file
+ **/
+static void appendInstructionBody(struct AgentBuffer *buffer,
+                                  CONST_STRPTR path, struct json_object *seen,
+                                  ULONG depth) {
     STRPTR text = readTextFileUtf8(path);
+    CONST_STRPTR line;
     ULONG length;
     if (text == NULL)
         return;
@@ -1065,14 +1310,197 @@ static void appendInstructionFile(struct AgentBuffer *buffer,
         length = AGENT_MAX_INSTRUCTION_BYTES;
         while (length > 0 && ((UBYTE)text[length] & 0xC0) == 0x80)
             length--;
+        text[length] = '\0';
     }
-    if (length > 0) {
-        agentBufferAppend(buffer, "\n\n# ");
-        agentBufferAppend(buffer, heading);
-        agentBufferAppend(buffer, "\n\n");
-        agentBufferAppendLength(buffer, text, length);
+    line = text;
+    while (line != NULL && *line != '\0') {
+        CONST_STRPTR end = strchr(line, '\n');
+        ULONG lineLength = end != NULL ? (ULONG)(end - line) : strlen(line);
+        UBYTE target[AGENT_PATH_LENGTH];
+        ULONG targetLength = 0;
+        BOOL isImport = FALSE;
+
+        if (line[0] == '@' && lineLength > 1) {
+            CONST_STRPTR p = line + 1;
+            isImport = TRUE;
+            while (p < line + lineLength && *p != '\r') {
+                if (*p == ' ' || *p == '\t' ||
+                    targetLength + 1 >= sizeof(target)) {
+                    isImport = FALSE;
+                    break;
+                }
+                target[targetLength++] = *p++;
+            }
+            target[targetLength] = '\0';
+            isImport = isImport && targetLength > 0;
+        }
+        if (isImport) {
+            UBYTE importPath[AGENT_PATH_LENGTH];
+            UBYTE canonical[AGENT_PATH_LENGTH];
+            STRPTR targetLocal = agentToLocal(target);
+            CONST_STRPTR name = targetLocal != NULL ? targetLocal : "";
+            while (name[0] == '.' && name[1] == '/')
+                name += 2;
+            if (strchr(name, ':') != NULL) {
+                strncpy(importPath, name, sizeof(importPath) - 1);
+                importPath[sizeof(importPath) - 1] = '\0';
+            } else {
+                UBYTE drawer[AGENT_PATH_LENGTH];
+                strncpy(drawer, path, sizeof(drawer) - 1);
+                drawer[sizeof(drawer) - 1] = '\0';
+                *PathPart(drawer) = '\0';
+                joinPath(importPath, sizeof(importPath), drawer, name);
+            }
+            if (targetLocal != NULL)
+                FreeVec(targetLocal);
+            if (canonicalPath(importPath, canonical, sizeof(canonical))) {
+                /* Given already, or nested too deep: leave it out */
+                if (depth < AGENT_MAX_IMPORT_DEPTH &&
+                    markSeen(seen, "f:", canonical))
+                    appendInstructionBody(buffer, canonical, seen, depth + 1);
+            } else {
+                /* Not a file, so it is text that starts with @ */
+                agentBufferAppendLength(buffer, line, lineLength);
+                agentBufferAppend(buffer, "\n");
+            }
+        } else {
+            agentBufferAppendLength(buffer, line, lineLength);
+            agentBufferAppend(buffer, "\n");
+        }
+        line = end != NULL ? end + 1 : NULL;
     }
     FreeVec(text);
+}
+
+/**
+ * Add an instruction file under a heading that names it, unless it is in
+ * the set of files given already
+ * @param note what the file applies to, in UTF-8, or NULL
+ * @return TRUE if anything was added
+ **/
+static BOOL appendInstructionFile(struct AgentBuffer *buffer,
+                                  CONST_STRPTR path, CONST_STRPTR note,
+                                  struct json_object *seen) {
+    UBYTE canonical[AGENT_PATH_LENGTH];
+    struct AgentBuffer body = {NULL, 0, 0};
+    STRPTR pathUtf8;
+    if (!canonicalPath(path, canonical, sizeof(canonical)))
+        return FALSE;
+    if (!markSeen(seen, "f:", canonical))
+        return FALSE;
+    appendInstructionBody(&body, canonical, seen, 0);
+    if (body.data == NULL || !hasInstructions(body.data)) {
+        agentBufferFree(&body);
+        return FALSE;
+    }
+    pathUtf8 = agentToUtf8(canonical);
+    agentBufferAppend(buffer, "\n\n# Instructions from ");
+    agentBufferAppend(buffer, pathUtf8 != NULL ? pathUtf8 : "");
+    if (note != NULL && note[0] != '\0') {
+        agentBufferAppend(buffer, " (");
+        agentBufferAppend(buffer, note);
+        agentBufferAppend(buffer, ")");
+    }
+    agentBufferAppend(buffer, "\n\n");
+    agentBufferAppend(buffer, body.data);
+    if (pathUtf8 != NULL)
+        FreeVec(pathUtf8);
+    agentBufferFree(&body);
+    return TRUE;
+}
+
+/**
+ * Add the instruction files of the drawers on the way to a path the model
+ * works with, the first time each drawer is reached in a session. Inside
+ * the active project these are the drawers below the project drawer, whose
+ * own files are in the system prompt already; anywhere else they are all
+ * the drawers up to the root of the volume.
+ * @param result the tool result, which is replaced
+ * @param path the file or drawer in the local character set
+ * @param isDirectory whether path is a drawer
+ **/
+static STRPTR addNearbyInstructions(STRPTR result, CONST_STRPTR path,
+                                    BOOL isDirectory) {
+    BPTR chain[AGENT_MAX_INSTRUCTION_DRAWERS];
+    ULONG count = 0;
+    BPTR lock;
+    BPTR projectLock = 0;
+    CONST_STRPTR project = activeProjectPath();
+    struct json_object *seen = sessionInstructionsSeen();
+    struct AgentBuffer found = {NULL, 0, 0};
+    LONG i;
+
+    if (path == NULL || path[0] == '\0')
+        return result;
+    lock = Lock(path, SHARED_LOCK);
+    if (lock != 0 && !isDirectory) {
+        BPTR parent = ParentDir(lock);
+        UnLock(lock);
+        lock = parent;
+    } else if (lock == 0 && !isDirectory) {
+        /* The file is gone or was never made; its drawer may still be
+         * there */
+        UBYTE drawer[AGENT_PATH_LENGTH];
+        strncpy(drawer, path, sizeof(drawer) - 1);
+        drawer[sizeof(drawer) - 1] = '\0';
+        *PathPart(drawer) = '\0';
+        if (drawer[0] != '\0')
+            lock = Lock(drawer, SHARED_LOCK);
+    }
+    if (lock == 0)
+        return result;
+    if (project[0] != '\0')
+        projectLock = Lock(project, SHARED_LOCK);
+
+    /* Walk up from the drawer to the project drawer or the root */
+    while (lock != 0) {
+        if ((projectLock != 0 && SameLock(lock, projectLock) == LOCK_SAME) ||
+            count >= AGENT_MAX_INSTRUCTION_DRAWERS) {
+            UnLock(lock);
+            break;
+        }
+        chain[count++] = lock;
+        lock = ParentDir(lock);
+    }
+    if (projectLock != 0)
+        UnLock(projectLock);
+
+    /* Outer drawers first, since inner ones refine what they say */
+    for (i = (LONG)count - 1; i >= 0; i--) {
+        UBYTE drawer[AGENT_PATH_LENGTH];
+        if (NameFromLock(chain[i], drawer, sizeof(drawer)) &&
+            markSeen(seen, "d:", drawer)) {
+            STRPTR drawerUtf8 = agentToUtf8(drawer);
+            struct AgentBuffer note = {NULL, 0, 0};
+            ULONG n;
+            agentBufferAppend(&note, "for work in ");
+            agentBufferAppend(&note, drawerUtf8 != NULL ? drawerUtf8 : "");
+            for (n = 0; INSTRUCTION_FILE_NAMES[n] != NULL; n++) {
+                UBYTE file[AGENT_PATH_LENGTH];
+                joinPath(file, sizeof(file), drawer, INSTRUCTION_FILE_NAMES[n]);
+                appendInstructionFile(&found, file, note.data, seen);
+            }
+            agentBufferFree(&note);
+            if (drawerUtf8 != NULL)
+                FreeVec(drawerUtf8);
+        }
+        UnLock(chain[i]);
+    }
+
+    if (found.data != NULL) {
+        struct AgentBuffer combined = {NULL, 0, 0};
+        agentBufferAppend(&combined, result != NULL ? result : "");
+        agentBufferAppend(
+            &combined,
+            "\n\n[Instruction files were found in the drawers on the way to "
+            "this path. Follow them for work in those drawers.]");
+        agentBufferAppend(&combined, found.data);
+        agentBufferFree(&found);
+        if (result != NULL)
+            FreeVec(result);
+        return bufferTake(&combined);
+    }
+    return result;
 }
 
 static STRPTR buildSystemPrompt(struct json_object *subagent) {
@@ -1220,12 +1648,57 @@ static STRPTR buildSystemPrompt(struct json_object *subagent) {
         describeCatalog(&buffer, subagents, "");
     }
 
-    appendInstructionFile(&buffer, AGENT_GLOBAL_INSTRUCTIONS_PATH,
-                          "Instructions from the user");
-    if (project[0] != '\0') {
-        UBYTE path[AGENT_PATH_LENGTH];
-        joinPath(path, sizeof(path), project, "AGENTS.md");
-        appendInstructionFile(&buffer, path, "Instructions for this project");
+    agentBufferAppend(
+        &buffer,
+        "\n\n# Instruction files\n\nAGENTS.md and CLAUDE.md files hold "
+        "instructions for agents. The global one, " AGENT_GLOBAL_INSTRUCTIONS_PATH
+        ", applies everywhere; one in a drawer applies to work in that drawer "
+        "and below it. Those of the global file and the project drawer follow. "
+        "When you work with a path in a drawer below the project drawer, or "
+        "outside the project, the files of the drawers on the way to it are "
+        "added to the tool result the first time, and you must follow them "
+        "there too.");
+    if (subagent == NULL)
+        agentBufferAppend(
+            &buffer,
+            "\nThese files are how later agents learn what you found out. When "
+            "the user asks you to remember something, or you learn something "
+            "lasting that a later agent would need and could not easily find "
+            "out (how to build, run or test the project, a rule the user gave, "
+            "a pitfall you ran into), record it in the closest fitting file "
+            "with edit_file: the AGENTS.md of the drawer it concerns, the "
+            "project's own AGENTS.md (create it with write_file if there is "
+            "none), or the global file for what applies to every project. "
+            "Keep each entry short and correct, fix or remove entries that "
+            "turned out to be wrong, and tell the user what you changed.");
+
+    {
+        /* Each file once, even when one imports another */
+        struct json_object *seen = json_object_new_object();
+        struct json_object *sessionSeen = sessionInstructionsSeen();
+        appendInstructionFile(&buffer, AGENT_GLOBAL_INSTRUCTIONS_PATH,
+                              "from the user, for every project", seen);
+        if (project[0] != '\0') {
+            UBYTE canonical[AGENT_PATH_LENGTH];
+            ULONG n;
+            for (n = 0; INSTRUCTION_FILE_NAMES[n] != NULL; n++) {
+                UBYTE path[AGENT_PATH_LENGTH];
+                joinPath(path, sizeof(path), project, INSTRUCTION_FILE_NAMES[n]);
+                appendInstructionFile(&buffer, path, "for this project", seen);
+            }
+            canonicalPath(project, canonical, sizeof(canonical));
+            markSeen(seen, "d:", canonical);
+        }
+        /* The tool results need not give these again */
+        {
+            json_object_object_foreach(seen, key, value) {
+                (void)value;
+                if (!json_object_object_get_ex(sessionSeen, key, NULL))
+                    json_object_object_add(sessionSeen, key,
+                                           json_object_new_boolean(TRUE));
+            }
+        }
+        json_object_put(seen);
     }
     return bufferTake(&buffer);
 }
@@ -2286,6 +2759,16 @@ static STRPTR toolLoadSkill(struct json_object *arguments, BOOL *isError) {
         *isError = TRUE;
         return agentDuplicate("Error: there is no skill with that name.");
     }
+    if (strcmp(jsonString(skill, "scope"), "builtin") == 0) {
+        const struct AgentBuiltInSkill *builtIn =
+            findBuiltInSkill(jsonString(skill, "name"));
+        if (builtIn != NULL) {
+            agentBufferAppend(&buffer, "This skill is built into AmigaGPT "
+                                       "and has no drawer.\n\n");
+            agentBufferAppend(&buffer, builtIn->body);
+            return bufferTake(&buffer);
+        }
+    }
     text = readTextFileUtf8(jsonString(skill, "file"));
     if (text == NULL) {
         *isError = TRUE;
@@ -2658,6 +3141,7 @@ static STRPTR toolRunSubagent(struct json_object *arguments,
     CONST_STRPTR agentName = jsonString(arguments, "agent");
     CONST_STRPTR prompt = jsonString(arguments, "prompt");
     struct json_object *subagent = findByName(subagents, agentName);
+    struct json_object *outerInstructionsSeen;
     struct json_object *items;
     struct json_object *item;
     struct json_object *tools;
@@ -2682,6 +3166,10 @@ static STRPTR toolRunSubagent(struct json_object *arguments,
     json_object_object_add(item, "text", json_object_new_string(prompt));
     json_object_array_add(items, item);
 
+    /* The subagent has not seen the instruction files the main agent was
+     * given along the way */
+    outerInstructionsSeen = instructionsSeen;
+    instructionsSeen = NULL;
     {
         /* The general subagent has no file of its own */
         struct json_object *general =
@@ -2699,6 +3187,8 @@ static STRPTR toolRunSubagent(struct json_object *arguments,
         json_object_put(subagentSteps);
     subagentSteps = json_object_new_array();
     report = runLoop(items, system, tools, model, TRUE, output, &ok);
+    forgetSeenInstructions();
+    instructionsSeen = outerInstructionsSeen;
     json_object_put(tools);
     json_object_put(items);
     if (system != NULL)
@@ -2781,6 +3271,40 @@ static STRPTR executeCall(CONST_STRPTR name, struct json_object *arguments,
         return toolRunSubagent(arguments, output, isError);
     *isError = TRUE;
     return agentDuplicate("Error: there is no tool with that name.");
+}
+
+/* Whether a path names a SKILL.md file */
+static BOOL isSkillFile(CONST_STRPTR path) {
+    return strcasecmp(FilePart((STRPTR)path), "SKILL.md") == 0;
+}
+
+/**
+ * What follows a tool call that worked with a path: the instruction files
+ * of the drawers on the way to it, and a fresh skill list after a skill was
+ * written, so it can be loaded at once
+ **/
+static STRPTR afterToolCall(CONST_STRPTR name, struct json_object *arguments,
+                            STRPTR result, BOOL isError) {
+    static CONST_STRPTR fileTools[] = {"read_file", "write_file", "edit_file",
+                                       "identify_file", NULL};
+    static CONST_STRPTR drawerTools[] = {"list_directory", "search_files",
+                                         NULL};
+    UBYTE path[AGENT_PATH_LENGTH];
+    BOOL isDirectory = FALSE;
+    BOOL known = FALSE;
+    ULONG i;
+    for (i = 0; fileTools[i] != NULL && !known; i++)
+        known = strcmp(name, fileTools[i]) == 0;
+    for (i = 0; drawerTools[i] != NULL && !known; i++)
+        known = isDirectory = strcmp(name, drawerTools[i]) == 0;
+    if (!known)
+        return result;
+    resolvePath(jsonString(arguments, "path"), path, sizeof(path));
+    if (!isError &&
+        (strcmp(name, "write_file") == 0 || strcmp(name, "edit_file") == 0) &&
+        isSkillFile(path))
+        loadSkillCatalog();
+    return addNearbyInstructions(result, path, isDirectory);
 }
 
 /* Take the pictures out of a history, or out of a list of tool results */
@@ -2968,8 +3492,11 @@ static STRPTR runLoop(struct json_object *items, CONST_STRPTR system,
                 toolOutput = agentDuplicate("The user stopped the agent.");
             } else {
                 takeSuppressedError();
-                toolOutput = limitToolOutput(
-                    executeCall(name, arguments, isSubagent, output, &isError));
+                toolOutput = afterToolCall(
+                    name, arguments,
+                    limitToolOutput(executeCall(name, arguments, isSubagent,
+                                                output, &isError)),
+                    isError);
                 /* Say why, when the program reported a reason of its own */
                 if (isError) {
                     STRPTR reason = agentToUtf8(takeSuppressedError());
@@ -3233,6 +3760,7 @@ static void saveSession(void) {
 
 void agentNewSession(void) {
     saveSession();
+    forgetSeenInstructions();
     if (history != NULL)
         json_object_put(history);
     history = json_object_new_array();
@@ -3315,6 +3843,7 @@ void agentDeleteSession(ULONG index) {
     }
     if (strcmp(id, currentSessionId) == 0) {
         /* Forget it without saving it again */
+        forgetSeenInstructions();
         if (history != NULL)
             json_object_put(history);
         history = json_object_new_array();
@@ -3506,7 +4035,8 @@ BOOL agentImportSkill(CONST_STRPTR source, STRPTR nameOut, ULONG nameSize) {
             name[sizeof(name) - 1] = '\0';
         }
     }
-    if (name[0] == '\0') {
+    /* A built-in skill keeps its name */
+    if (name[0] == '\0' || findBuiltInSkill(name) != NULL) {
         FreeVec(text);
         return FALSE;
     }
@@ -3532,7 +4062,109 @@ BOOL agentImportSkill(CONST_STRPTR source, STRPTR nameOut, ULONG nameSize) {
         strncpy(nameOut, name, nameSize - 1);
         nameOut[nameSize - 1] = '\0';
     }
+    loadSkillCatalog();
     return TRUE;
+}
+
+/* ------------------------------------------------------------------------
+ * Skill list for the front end
+ * ---------------------------------------------------------------------- */
+
+void agentReloadSkills(void) { loadSkillCatalog(); }
+
+static struct json_object *skillAt(ULONG index) {
+    if (skills == NULL || index >= (ULONG)json_object_array_length(skills))
+        return NULL;
+    return json_object_array_get_idx(skills, index);
+}
+
+ULONG agentSkillCount(void) {
+    return skills != NULL ? (ULONG)json_object_array_length(skills) : 0;
+}
+
+CONST_STRPTR agentSkillName(ULONG index) {
+    return jsonString(skillAt(index), "name");
+}
+
+CONST_STRPTR agentSkillDescription(ULONG index) {
+    return jsonString(skillAt(index), "description");
+}
+
+CONST_STRPTR agentSkillFile(ULONG index) {
+    return jsonString(skillAt(index), "file");
+}
+
+AgentSkillScope agentSkillScope(ULONG index) {
+    CONST_STRPTR scope =
+        jsonString(skillAt(index), "scope");
+    if (strcmp(scope, "builtin") == 0)
+        return AGENT_SKILL_BUILT_IN;
+    if (strcmp(scope, "project") == 0)
+        return AGENT_SKILL_PROJECT;
+    return AGENT_SKILL_GLOBAL;
+}
+
+/* Delete a drawer and everything in it. The names are collected first,
+ * since a drawer must not change while it is being examined */
+static void collectEntry(CONST_STRPTR name, BOOL isDirectory,
+                         APTR userData) {
+    struct json_object *entry = json_object_new_object();
+    json_object_object_add(entry, "name", json_object_new_string(name));
+    json_object_object_add(entry, "drawer",
+                           json_object_new_boolean(isDirectory));
+    json_object_array_add((struct json_object *)userData, entry);
+}
+
+static BOOL deleteTree(CONST_STRPTR path, ULONG depth) {
+    struct json_object *entries = json_object_new_array();
+    BOOL ok = TRUE;
+    ULONG count;
+    ULONG i;
+    if (depth > AGENT_MAX_SEARCH_DEPTH) {
+        json_object_put(entries);
+        return FALSE;
+    }
+    scanDirectory(path, collectEntry, entries);
+    count = (ULONG)json_object_array_length(entries);
+    for (i = 0; i < count; i++) {
+        struct json_object *entry = json_object_array_get_idx(entries, i);
+        struct json_object *drawer = NULL;
+        UBYTE child[AGENT_PATH_LENGTH];
+        joinPath(child, sizeof(child), path, jsonString(entry, "name"));
+        json_object_object_get_ex(entry, "drawer", &drawer);
+        if (json_object_get_boolean(drawer)) {
+            if (!deleteTree(child, depth + 1))
+                ok = FALSE;
+        } else {
+            deleteDiskObject(child);
+            if (pathExists(child))
+                ok = FALSE;
+        }
+    }
+    json_object_put(entries);
+    deleteDiskObject(path);
+    return ok && !pathExists(path);
+}
+
+BOOL agentDeleteSkill(ULONG index) {
+    struct json_object *skill = skillAt(index);
+    UBYTE directory[AGENT_PATH_LENGTH];
+    UBYTE icon[AGENT_PATH_LENGTH + 8];
+    BOOL ok;
+    if (skill == NULL || agentRunning ||
+        agentSkillScope(index) == AGENT_SKILL_BUILT_IN)
+        return FALSE;
+    strncpy(directory, jsonString(skill, "directory"), sizeof(directory) - 1);
+    directory[sizeof(directory) - 1] = '\0';
+    if (directory[0] == '\0' || !isSkillFile(jsonString(skill, "file")))
+        return FALSE;
+    ok = deleteTree(directory, 0);
+    /* The drawer's icon, if it has one */
+    snprintf(icon, sizeof(icon), "%s.info", directory);
+    if (ok && pathExists(icon))
+        deleteDiskObject(icon);
+    loadSkillCatalog();
+    return ok;
 }
 
 /* ------------------------------------------------------------------------
@@ -3738,17 +4370,8 @@ static void handleSlashCommand(CONST_STRPTR line, AgentOutputFunc output,
         struct AgentBuffer buffer = {NULL, 0, 0};
         agentBufferAppend(
             &buffer,
-            "Create a new skill. A skill is a drawer inside "
-            AGENT_GLOBAL_SKILLS_DIR
-            " named after the skill (lower case letters, digits and hyphens) "
-            "holding a file SKILL.md. That file starts with a front matter "
-            "block:\n---\nname: the-skill-name\ndescription: one or two "
-            "sentences saying what the skill does and when to use it\n---\n"
-            "followed by the instructions an agent should follow, written "
-            "as clear steps, with the exact commands and paths it needs. "
-            "Longer reference material can go in further files in the same "
-            "drawer, which SKILL.md mentions by name. Write the skill with "
-            "write_file, then tell the user its name. The skill to create: ");
+            "Load the skill \"skill-creator\" with load_skill and follow it "
+            "to create a new skill. The skill to create: ");
         agentBufferAppend(&buffer, arguments);
         *promptOut = bufferTake(&buffer);
     } else if ((entry = findByName(commands, name)) != NULL) {
@@ -3982,6 +4605,7 @@ void agentShutdown(void) {
         json_object_put(commands);
     if (subagents != NULL)
         json_object_put(subagents);
+    forgetSeenInstructions();
     if (settings != NULL)
         json_object_put(settings);
     history = NULL;
