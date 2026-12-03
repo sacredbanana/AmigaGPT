@@ -14,7 +14,8 @@ struct Window;
  * has an answer. Everything the agent stores lives as plain files so it can
  * be read and edited with any text editor:
  *
- *   AMIGAGPT:agent/settings.json    approval mode, effort, model, projects
+ *   AMIGAGPT:agent/settings.json    approval mode, effort, model, projects,
+ *                                   download and install drawers
  *   AMIGAGPT:agent/sessions.json    the saved sessions: id, title, project
  *   AMIGAGPT:agent/sessions/<id>.json  the history of one session
  *   AMIGAGPT:agent/AGENTS.md        instructions for every project
@@ -170,6 +171,39 @@ void agentSetModel(CONST_STRPTR model);
  * The model a request would use right now
  **/
 CONST_STRPTR agentEffectiveModel(void);
+
+/**
+ * How a package's installer (an Install icon run by Installer, or an
+ * install program) is gone through. The agent always installs a package
+ * that has an installer with it, never by copying its files itself.
+ **/
+typedef enum {
+    /* The agent opens the installer and waits while the user goes through
+     * it */
+    AGENT_INSTALLER_USER = 0,
+    /* The agent goes through the installer itself with the mouse and
+     * keyboard */
+    AGENT_INSTALLER_AGENT,
+    AGENT_INSTALLER_COUNT
+} AgentInstallerMode;
+
+AgentInstallerMode agentGetInstallerMode(void);
+void agentSetInstallerMode(AgentInstallerMode mode);
+
+/**
+ * The drawer the agent saves downloads in, in the local character set. An
+ * empty string means the project drawer, or RAM: with no project.
+ **/
+CONST_STRPTR agentGetDownloadDrawer(void);
+void agentSetDownloadDrawer(CONST_STRPTR drawer);
+
+/**
+ * The drawer the agent installs programs in, each in a drawer of its own,
+ * in the local character set. Commands that must be in the command path go
+ * to C: instead. An empty string means wherever the installer suggests.
+ **/
+CONST_STRPTR agentGetInstallDrawer(void);
+void agentSetInstallDrawer(CONST_STRPTR drawer);
 
 ULONG agentProjectCount(void);
 CONST_STRPTR agentProjectName(ULONG index);

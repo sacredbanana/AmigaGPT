@@ -2413,6 +2413,10 @@ msgid ""
 "/approval ask|readonly|edits|auto - choose what runs without asking\n"
 "/effort default|low|medium|high - choose the reasoning effort\n"
 "/model <name> - choose the model (default for the chat model)\n"
+"/downloads <drawer> - choose where downloads go (none for the default)\n"
+"/programs <drawer> - choose where programs are installed (none for the "
+"default)\n"
+"/installers user|agent - choose who goes through installers\n"
 "/skills - list the skills\n"
 "/commands - list your own commands\n"
 "/agents - list the subagents\n"
@@ -2433,6 +2437,11 @@ msgstr ""
 "/approval ask|readonly|edits|auto - choisir ce qui s'exécute sans demander\n"
 "/effort default|low|medium|high - choisir l'effort de raisonnement\n"
 "/model <nom> - choisir le modèle (default pour le modèle de discussion)\n"
+"/downloads <tiroir> - choisir où vont les téléchargements (none pour "
+"l'emplacement par défaut)\n"
+"/programs <tiroir> - choisir où les programmes sont installés (none pour "
+"l'emplacement par défaut)\n"
+"/installers user|agent - choisir qui pilote les installateurs\n"
 "/skills - lister les compétences\n"
 "/commands - lister vos propres commandes\n"
 "/agents - lister les sous-agents\n"
@@ -2624,6 +2633,128 @@ msgstr ""
 "celles du tiroir .agents/skills d'un projet uniquement dans ce projet. Les "
 "compétences que l'agent crée ou modifie apparaissent ici immédiatement. Les "
 "compétences intégrées ne peuvent être ni modifiées ni supprimées."
+
+#: src/AgentPage.c
+msgctxt "STRING_AGENT_INSTALL_BUTTON (487//)"
+msgid "Downloads and installing..."
+msgstr "Téléchargements et installation..."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_WINDOW_TITLE (488//)"
+msgid "Downloads and installing"
+msgstr "Téléchargements et installation"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER (489//)"
+msgid "Download drawer"
+msgstr "Tiroir des téléchargements"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_DOWNLOAD_DRAWER (490//)"
+msgid "Select the drawer for downloads"
+msgstr "Sélectionnez le tiroir des téléchargements"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER_HELP (491//)"
+msgid ""
+"Where the agent saves the files it downloads. Leave this empty to use the "
+"project drawer, or RAM: when no project is active."
+msgstr ""
+"L'endroit où l'agent enregistre les fichiers qu'il télécharge. Laissez ce "
+"champ vide pour utiliser le tiroir du projet, ou RAM: si aucun projet n'est "
+"actif."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER (492//)"
+msgid "Programs drawer"
+msgstr "Tiroir des programmes"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_INSTALL_DRAWER (493//)"
+msgid "Select the drawer for programs"
+msgstr "Sélectionnez le tiroir des programmes"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER_HELP (494//)"
+msgid ""
+"Where the agent installs programs, each in a drawer of its own. Command-line "
+"tools that must be in the command path go to C: instead. Leave this empty to "
+"use the place each installer suggests."
+msgstr ""
+"L'endroit où l'agent installe les programmes, chacun dans son propre tiroir. "
+"Les outils en ligne de commande qui doivent se trouver dans le chemin des "
+"commandes vont plutôt dans C:. Laissez ce champ vide pour utiliser "
+"l'emplacement proposé par chaque installateur."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS (495//)"
+msgid "Installers"
+msgstr "Installateurs"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_USER (496//)"
+msgid "I go through them myself"
+msgstr "Je les pilote moi-même"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_AGENT (497//)"
+msgid "The agent goes through them"
+msgstr "L'agent les pilote"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_HELP (498//)"
+msgid ""
+"A package that comes with an installer is always installed with it. The "
+"agent either opens the installer and waits while you go through it, or goes "
+"through it itself with the mouse and keyboard."
+msgstr ""
+"Un paquet fourni avec un installateur est toujours installé avec celui-ci. "
+"L'agent ouvre l'installateur et attend pendant que vous en suivez les "
+"étapes, ou le pilote lui-même avec la souris et le clavier."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_TITLE (499//)"
+msgid "Installer"
+msgstr "Installateur"
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPENED (500//)"
+msgid ""
+"The agent has opened the installer %s.\n"
+"Go through it in its window."
+msgstr ""
+"L'agent a ouvert l'installateur %s.\n"
+"Suivez-en les étapes dans sa fenêtre."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPEN_IT (501//)"
+msgid ""
+"The agent wants to install a package with its installer, %s.\n"
+"Workbench could not open it, so please double-click its icon and go through "
+"it."
+msgstr ""
+"L'agent veut installer un paquet avec son installateur, %s.\n"
+"Workbench n'a pas pu l'ouvrir, veuillez donc double-cliquer sur son icône et "
+"en suivre les étapes."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_DRAWER (502//)"
+msgid ""
+"When it asks where to install, your programs drawer is %s (C: for command-"
+"line tools)."
+msgstr ""
+"Lorsqu'il demande où installer, votre tiroir des programmes est %s (C: pour "
+"les outils en ligne de commande)."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_WHEN_DONE (503//)"
+msgid "Choose Finished once the installer has closed."
+msgstr "Choisissez Terminé une fois l'installateur fermé."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_BUTTONS (504//)"
+msgid "*_Finished|_Not installed"
+msgstr "*_Terminé|_Non installé"
 
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."

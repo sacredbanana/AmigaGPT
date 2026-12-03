@@ -2383,6 +2383,10 @@ msgid ""
 "/approval ask|readonly|edits|auto - choose what runs without asking\n"
 "/effort default|low|medium|high - choose the reasoning effort\n"
 "/model <name> - choose the model (default for the chat model)\n"
+"/downloads <drawer> - choose where downloads go (none for the default)\n"
+"/programs <drawer> - choose where programs are installed (none for the "
+"default)\n"
+"/installers user|agent - choose who goes through installers\n"
 "/skills - list the skills\n"
 "/commands - list your own commands\n"
 "/agents - list the subagents\n"
@@ -2403,6 +2407,10 @@ msgstr ""
 "/approval ask|readonly|edits|auto - izaberi šta se izvršava bez pitanja\n"
 "/effort default|low|medium|high - izaberi napor razmišljanja\n"
 "/model <ime> - izaberi model (default za model ćaskanja)\n"
+"/downloads <fioka> - izaberi gde idu preuzimanja (none za podrazumevano)\n"
+"/programs <fioka> - izaberi gde se instaliraju programi (none za "
+"podrazumevano)\n"
+"/installers user|agent - izaberi ko prolazi kroz instalacione programe\n"
 "/skills - izlistaj veštine\n"
 "/commands - izlistaj sopstvene komande\n"
 "/agents - izlistaj podagente\n"
@@ -2593,6 +2601,126 @@ msgstr ""
 "fioci .agents/skills projekta samo u tom projektu. Veštine koje agent "
 "napravi ili promeni odmah se pojavljuju ovde. Ugrađene veštine ne mogu da se "
 "uređuju niti brišu."
+
+#: src/AgentPage.c
+msgctxt "STRING_AGENT_INSTALL_BUTTON (487//)"
+msgid "Downloads and installing..."
+msgstr "Preuzimanja i instaliranje..."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_WINDOW_TITLE (488//)"
+msgid "Downloads and installing"
+msgstr "Preuzimanja i instaliranje"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER (489//)"
+msgid "Download drawer"
+msgstr "Fioka za preuzimanja"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_DOWNLOAD_DRAWER (490//)"
+msgid "Select the drawer for downloads"
+msgstr "Izaberite fioku za preuzimanja"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER_HELP (491//)"
+msgid ""
+"Where the agent saves the files it downloads. Leave this empty to use the "
+"project drawer, or RAM: when no project is active."
+msgstr ""
+"Gde agent čuva datoteke koje preuzme. Ostavite prazno da biste koristili "
+"fioku projekta, ili RAM: kada nijedan projekat nije aktivan."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER (492//)"
+msgid "Programs drawer"
+msgstr "Fioka za programe"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_INSTALL_DRAWER (493//)"
+msgid "Select the drawer for programs"
+msgstr "Izaberite fioku za programe"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER_HELP (494//)"
+msgid ""
+"Where the agent installs programs, each in a drawer of its own. Command-line "
+"tools that must be in the command path go to C: instead. Leave this empty to "
+"use the place each installer suggests."
+msgstr ""
+"Gde agent instalira programe, svaki u sopstvenu fioku. Alatke komandne "
+"linije koje moraju biti u putanji komandi umesto toga idu u C:. Ostavite "
+"prazno da biste koristili mesto koje predloži svaki instalacioni program."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS (495//)"
+msgid "Installers"
+msgstr "Instalacioni programi"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_USER (496//)"
+msgid "I go through them myself"
+msgstr "Sam prolazim kroz njih"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_AGENT (497//)"
+msgid "The agent goes through them"
+msgstr "Agent prolazi kroz njih"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_HELP (498//)"
+msgid ""
+"A package that comes with an installer is always installed with it. The "
+"agent either opens the installer and waits while you go through it, or goes "
+"through it itself with the mouse and keyboard."
+msgstr ""
+"Paket koji dolazi sa instalacionim programom uvek se instalira njime. Agent "
+"ili otvori instalacioni program i čeka dok vi prolazite kroz njega, ili sam "
+"prolazi kroz njega mišem i tastaturom."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_TITLE (499//)"
+msgid "Installer"
+msgstr "Instalacioni program"
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPENED (500//)"
+msgid ""
+"The agent has opened the installer %s.\n"
+"Go through it in its window."
+msgstr ""
+"Agent je otvorio instalacioni program %s.\n"
+"Prođite kroz njega u njegovom prozoru."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPEN_IT (501//)"
+msgid ""
+"The agent wants to install a package with its installer, %s.\n"
+"Workbench could not open it, so please double-click its icon and go through "
+"it."
+msgstr ""
+"Agent želi da instalira paket njegovim instalacionim programom, %s.\n"
+"Workbench nije mogao da ga otvori, pa dvaput kliknite na njegovu ikonu i "
+"prođite kroz njega."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_DRAWER (502//)"
+msgid ""
+"When it asks where to install, your programs drawer is %s (C: for command-"
+"line tools)."
+msgstr ""
+"Kada pita gde da instalira, vaša fioka za programe je %s (C: za alatke "
+"komandne linije)."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_WHEN_DONE (503//)"
+msgid "Choose Finished once the installer has closed."
+msgstr "Izaberite Gotovo kada se instalacioni program zatvori."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_BUTTONS (504//)"
+msgid "*_Finished|_Not installed"
+msgstr "*_Gotovo|_Nije instalirano"
 
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."

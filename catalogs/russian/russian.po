@@ -2390,6 +2390,10 @@ msgid ""
 "/approval ask|readonly|edits|auto - choose what runs without asking\n"
 "/effort default|low|medium|high - choose the reasoning effort\n"
 "/model <name> - choose the model (default for the chat model)\n"
+"/downloads <drawer> - choose where downloads go (none for the default)\n"
+"/programs <drawer> - choose where programs are installed (none for the "
+"default)\n"
+"/installers user|agent - choose who goes through installers\n"
 "/skills - list the skills\n"
 "/commands - list your own commands\n"
 "/agents - list the subagents\n"
@@ -2410,6 +2414,11 @@ msgstr ""
 "/approval ask|readonly|edits|auto - выбрать, что выполняется без запроса\n"
 "/effort default|low|medium|high - выбрать усилие рассуждения\n"
 "/model <имя> - выбрать модель (default - модель чата)\n"
+"/downloads <ящик> - выбрать, куда сохраняются загрузки (none - место по "
+"умолчанию)\n"
+"/programs <ящик> - выбрать, куда устанавливаются программы (none - место по "
+"умолчанию)\n"
+"/installers user|agent - выбрать, кто проходит установщики\n"
 "/skills - показать список навыков\n"
 "/commands - показать список ваших команд\n"
 "/agents - показать список субагентов\n"
@@ -2599,6 +2608,127 @@ msgstr ""
 "ящика .agents/skills проекта работают только в этом проекте. Навыки, которые "
 "агент создаёт или изменяет, сразу появляются здесь. Встроенные навыки нельзя "
 "изменить или удалить."
+
+#: src/AgentPage.c
+msgctxt "STRING_AGENT_INSTALL_BUTTON (487//)"
+msgid "Downloads and installing..."
+msgstr "Загрузки и установка..."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_WINDOW_TITLE (488//)"
+msgid "Downloads and installing"
+msgstr "Загрузки и установка"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER (489//)"
+msgid "Download drawer"
+msgstr "Ящик для загрузок"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_DOWNLOAD_DRAWER (490//)"
+msgid "Select the drawer for downloads"
+msgstr "Выберите ящик для загрузок"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER_HELP (491//)"
+msgid ""
+"Where the agent saves the files it downloads. Leave this empty to use the "
+"project drawer, or RAM: when no project is active."
+msgstr ""
+"Куда агент сохраняет скачанные файлы. Оставьте поле пустым, чтобы "
+"использовать ящик проекта или RAM:, если нет активного проекта."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER (492//)"
+msgid "Programs drawer"
+msgstr "Ящик для программ"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_INSTALL_DRAWER (493//)"
+msgid "Select the drawer for programs"
+msgstr "Выберите ящик для программ"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER_HELP (494//)"
+msgid ""
+"Where the agent installs programs, each in a drawer of its own. Command-line "
+"tools that must be in the command path go to C: instead. Leave this empty to "
+"use the place each installer suggests."
+msgstr ""
+"Куда агент устанавливает программы, каждую в собственный ящик. Инструменты "
+"командной строки, которые должны находиться в пути команд, вместо этого "
+"попадают в C:. Оставьте поле пустым, чтобы использовать место, предложенное "
+"установщиком."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS (495//)"
+msgid "Installers"
+msgstr "Установщики"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_USER (496//)"
+msgid "I go through them myself"
+msgstr "Я прохожу их сам"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_AGENT (497//)"
+msgid "The agent goes through them"
+msgstr "Их проходит агент"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_HELP (498//)"
+msgid ""
+"A package that comes with an installer is always installed with it. The "
+"agent either opens the installer and waits while you go through it, or goes "
+"through it itself with the mouse and keyboard."
+msgstr ""
+"Пакет с собственным установщиком всегда устанавливается через него. Агент "
+"либо открывает установщик и ждёт, пока вы его пройдёте, либо проходит его "
+"сам с помощью мыши и клавиатуры."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_TITLE (499//)"
+msgid "Installer"
+msgstr "Установщик"
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPENED (500//)"
+msgid ""
+"The agent has opened the installer %s.\n"
+"Go through it in its window."
+msgstr ""
+"Агент открыл установщик %s.\n"
+"Пройдите его в его окне."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPEN_IT (501//)"
+msgid ""
+"The agent wants to install a package with its installer, %s.\n"
+"Workbench could not open it, so please double-click its icon and go through "
+"it."
+msgstr ""
+"Агент хочет установить пакет с помощью его установщика, %s.\n"
+"Workbench не смог его открыть, поэтому дважды щёлкните по его значку и "
+"пройдите его."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_DRAWER (502//)"
+msgid ""
+"When it asks where to install, your programs drawer is %s (C: for command-"
+"line tools)."
+msgstr ""
+"Когда он спросит, куда устанавливать, ваш ящик для программ - %s (C: для "
+"инструментов командной строки)."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_WHEN_DONE (503//)"
+msgid "Choose Finished once the installer has closed."
+msgstr "Выберите Готово, когда установщик закроется."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_BUTTONS (504//)"
+msgid "*_Finished|_Not installed"
+msgstr "*_Готово|_Не установлено"
 
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."

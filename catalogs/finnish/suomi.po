@@ -2384,6 +2384,10 @@ msgid ""
 "/approval ask|readonly|edits|auto - choose what runs without asking\n"
 "/effort default|low|medium|high - choose the reasoning effort\n"
 "/model <name> - choose the model (default for the chat model)\n"
+"/downloads <drawer> - choose where downloads go (none for the default)\n"
+"/programs <drawer> - choose where programs are installed (none for the "
+"default)\n"
+"/installers user|agent - choose who goes through installers\n"
 "/skills - list the skills\n"
 "/commands - list your own commands\n"
 "/agents - list the subagents\n"
@@ -2404,6 +2408,10 @@ msgstr ""
 "/approval ask|readonly|edits|auto - valitse, mitä suoritetaan kysymättä\n"
 "/effort default|low|medium|high - valitse päättelyn panostus\n"
 "/model <nimi> - valitse malli (default = chat-malli)\n"
+"/downloads <laatikko> - valitse, minne lataukset tallennetaan (none = "
+"oletus)\n"
+"/programs <laatikko> - valitse, minne ohjelmat asennetaan (none = oletus)\n"
+"/installers user|agent - valitse, kuka käy asennusohjelmat läpi\n"
 "/skills - luettele taidot\n"
 "/commands - luettele omat komentosi\n"
 "/agents - luettele aliagentit\n"
@@ -2594,6 +2602,127 @@ msgstr ""
 "projektin .agents/skills-laatikon taidot vain siinä projektissa. Agentin "
 "luomat tai muuttamat taidot näkyvät täällä heti. Sisäänrakennettuja taitoja "
 "ei voi muokata eikä poistaa."
+
+#: src/AgentPage.c
+msgctxt "STRING_AGENT_INSTALL_BUTTON (487//)"
+msgid "Downloads and installing..."
+msgstr "Lataukset ja asennus..."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_WINDOW_TITLE (488//)"
+msgid "Downloads and installing"
+msgstr "Lataukset ja asennus"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER (489//)"
+msgid "Download drawer"
+msgstr "Latauslaatikko"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_DOWNLOAD_DRAWER (490//)"
+msgid "Select the drawer for downloads"
+msgstr "Valitse latausten laatikko"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER_HELP (491//)"
+msgid ""
+"Where the agent saves the files it downloads. Leave this empty to use the "
+"project drawer, or RAM: when no project is active."
+msgstr ""
+"Minne agentti tallentaa lataamansa tiedostot. Jätä tyhjäksi, niin käytetään "
+"projektin laatikkoa tai RAM:-levyä, jos mikään projekti ei ole aktiivinen."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER (492//)"
+msgid "Programs drawer"
+msgstr "Ohjelmalaatikko"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_INSTALL_DRAWER (493//)"
+msgid "Select the drawer for programs"
+msgstr "Valitse ohjelmien laatikko"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER_HELP (494//)"
+msgid ""
+"Where the agent installs programs, each in a drawer of its own. Command-line "
+"tools that must be in the command path go to C: instead. Leave this empty to "
+"use the place each installer suggests."
+msgstr ""
+"Minne agentti asentaa ohjelmat, kunkin omaan laatikkoonsa. "
+"Komentorivityökalut, joiden on oltava komentopolussa, menevät sen sijaan "
+"C:hen. Jätä tyhjäksi, niin käytetään kunkin asennusohjelman ehdottamaa "
+"paikkaa."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS (495//)"
+msgid "Installers"
+msgstr "Asennusohjelmat"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_USER (496//)"
+msgid "I go through them myself"
+msgstr "Käyn ne läpi itse"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_AGENT (497//)"
+msgid "The agent goes through them"
+msgstr "Agentti käy ne läpi"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_HELP (498//)"
+msgid ""
+"A package that comes with an installer is always installed with it. The "
+"agent either opens the installer and waits while you go through it, or goes "
+"through it itself with the mouse and keyboard."
+msgstr ""
+"Paketti, jonka mukana tulee asennusohjelma, asennetaan aina sillä. Agentti "
+"joko avaa asennusohjelman ja odottaa, kun käyt sen läpi, tai käy sen itse "
+"läpi hiirellä ja näppäimistöllä."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_TITLE (499//)"
+msgid "Installer"
+msgstr "Asennusohjelma"
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPENED (500//)"
+msgid ""
+"The agent has opened the installer %s.\n"
+"Go through it in its window."
+msgstr ""
+"Agentti on avannut asennusohjelman %s.\n"
+"Käy se läpi sen ikkunassa."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPEN_IT (501//)"
+msgid ""
+"The agent wants to install a package with its installer, %s.\n"
+"Workbench could not open it, so please double-click its icon and go through "
+"it."
+msgstr ""
+"Agentti haluaa asentaa paketin sen asennusohjelmalla, %s.\n"
+"Workbench ei voinut avata sitä, joten kaksoisnapsauta sen kuvaketta ja käy "
+"se läpi."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_DRAWER (502//)"
+msgid ""
+"When it asks where to install, your programs drawer is %s (C: for command-"
+"line tools)."
+msgstr ""
+"Kun se kysyy asennuspaikkaa, ohjelmalaatikkosi on %s (C: "
+"komentorivityökaluille)."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_WHEN_DONE (503//)"
+msgid "Choose Finished once the installer has closed."
+msgstr "Valitse Valmis, kun asennusohjelma on sulkeutunut."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_BUTTONS (504//)"
+msgid "*_Finished|_Not installed"
+msgstr "*_Valmis|_Ei asennettu"
 
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."

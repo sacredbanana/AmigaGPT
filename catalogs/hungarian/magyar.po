@@ -2396,6 +2396,10 @@ msgid ""
 "/approval ask|readonly|edits|auto - choose what runs without asking\n"
 "/effort default|low|medium|high - choose the reasoning effort\n"
 "/model <name> - choose the model (default for the chat model)\n"
+"/downloads <drawer> - choose where downloads go (none for the default)\n"
+"/programs <drawer> - choose where programs are installed (none for the "
+"default)\n"
+"/installers user|agent - choose who goes through installers\n"
 "/skills - list the skills\n"
 "/commands - list your own commands\n"
 "/agents - list the subagents\n"
@@ -2416,6 +2420,10 @@ msgstr ""
 "/approval ask|readonly|edits|auto - annak megadása, mi fut kérdezés nélkül\n"
 "/effort default|low|medium|high - a gondolkodási erőfeszítés megadása\n"
 "/model <név> - a modell kiválasztása (default: a chat modell)\n"
+"/downloads <fiók> - a letöltések helyének megadása (none: alapértelmezett)\n"
+"/programs <fiók> - a programok telepítési helyének megadása (none: "
+"alapértelmezett)\n"
+"/installers user|agent - annak megadása, ki megy végig a telepítőkön\n"
 "/skills - a képességek listázása\n"
 "/commands - a saját parancsok listázása\n"
 "/agents - az alügynökök listázása\n"
@@ -2604,6 +2612,127 @@ msgstr ""
 "egy projekt .agents/skills fiókjában lévők csak abban a projektben. Az "
 "ügynök által létrehozott vagy módosított képességek azonnal megjelennek itt. "
 "A beépített képességek nem szerkeszthetők és nem törölhetők."
+
+#: src/AgentPage.c
+msgctxt "STRING_AGENT_INSTALL_BUTTON (487//)"
+msgid "Downloads and installing..."
+msgstr "Letöltések és telepítés..."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_WINDOW_TITLE (488//)"
+msgid "Downloads and installing"
+msgstr "Letöltések és telepítés"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER (489//)"
+msgid "Download drawer"
+msgstr "Letöltési fiók"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_DOWNLOAD_DRAWER (490//)"
+msgid "Select the drawer for downloads"
+msgstr "Válassza ki a letöltések fiókját"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER_HELP (491//)"
+msgid ""
+"Where the agent saves the files it downloads. Leave this empty to use the "
+"project drawer, or RAM: when no project is active."
+msgstr ""
+"Ahová az ügynök a letöltött fájlokat menti. Hagyja üresen, hogy a projekt "
+"fiókja legyen használva, vagy a RAM:, ha nincs aktív projekt."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER (492//)"
+msgid "Programs drawer"
+msgstr "Programfiók"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_INSTALL_DRAWER (493//)"
+msgid "Select the drawer for programs"
+msgstr "Válassza ki a programok fiókját"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER_HELP (494//)"
+msgid ""
+"Where the agent installs programs, each in a drawer of its own. Command-line "
+"tools that must be in the command path go to C: instead. Leave this empty to "
+"use the place each installer suggests."
+msgstr ""
+"Ahová az ügynök a programokat telepíti, mindegyiket saját fiókba. A "
+"parancssori eszközök, amelyeknek a parancsútvonalon kell lenniük, ehelyett a "
+"C:-be kerülnek. Hagyja üresen, hogy az egyes telepítők által javasolt hely "
+"legyen használva."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS (495//)"
+msgid "Installers"
+msgstr "Telepítők"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_USER (496//)"
+msgid "I go through them myself"
+msgstr "Magam megyek végig rajtuk"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_AGENT (497//)"
+msgid "The agent goes through them"
+msgstr "Az ügynök megy végig rajtuk"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_HELP (498//)"
+msgid ""
+"A package that comes with an installer is always installed with it. The "
+"agent either opens the installer and waits while you go through it, or goes "
+"through it itself with the mouse and keyboard."
+msgstr ""
+"A telepítővel érkező csomagok mindig azzal települnek. Az ügynök vagy "
+"megnyitja a telepítőt, és megvárja, amíg Ön végigmegy rajta, vagy maga megy "
+"végig rajta egérrel és billentyűzettel."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_TITLE (499//)"
+msgid "Installer"
+msgstr "Telepítő"
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPENED (500//)"
+msgid ""
+"The agent has opened the installer %s.\n"
+"Go through it in its window."
+msgstr ""
+"Az ügynök megnyitotta a(z) %s telepítőt.\n"
+"Menjen végig rajta az ablakában."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPEN_IT (501//)"
+msgid ""
+"The agent wants to install a package with its installer, %s.\n"
+"Workbench could not open it, so please double-click its icon and go through "
+"it."
+msgstr ""
+"Az ügynök egy csomagot szeretne telepíteni a telepítőjével (%s).\n"
+"A Workbench nem tudta megnyitni, ezért kattintson duplán az ikonjára, és "
+"menjen végig rajta."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_DRAWER (502//)"
+msgid ""
+"When it asks where to install, your programs drawer is %s (C: for command-"
+"line tools)."
+msgstr ""
+"Amikor rákérdez a telepítés helyére, az Ön programfiókja: %s (parancssori "
+"eszközökhöz C:)."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_WHEN_DONE (503//)"
+msgid "Choose Finished once the installer has closed."
+msgstr "Válassza a Kész gombot, miután a telepítő bezárult."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_BUTTONS (504//)"
+msgid "*_Finished|_Not installed"
+msgstr "*_Kész|_Nincs telepítve"
 
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."

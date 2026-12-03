@@ -19,6 +19,7 @@
 #include "AmigaGPTConfig.h"
 #include "gui.h"
 #include "MainWindow.h"
+#include "AgentInstallWindow.h"
 #include "SkillManagerWindow.h"
 #include <mui/BestTextEditor_mcc.h>
 
@@ -46,6 +47,7 @@ static Object *agentModelString = NULL;
 static Object *agentInstructionsButton = NULL;
 static Object *agentMcpButton = NULL;
 static Object *agentSkillsButton = NULL;
+static Object *agentInstallButton = NULL;
 static Object *agentNewSessionButton = NULL;
 static Object *agentControlsGroup = NULL;
 static Object *agentOutput = NULL;
@@ -570,6 +572,9 @@ MakeHook(AgentEditorSaveHook, AgentEditorSaveFunc);
 HOOKPROTONHNONP(AgentSkillsFunc, void) { openSkillManagerWindow(); }
 MakeHook(AgentSkillsHook, AgentSkillsFunc);
 
+HOOKPROTONHNONP(AgentInstallFunc, void) { openAgentInstallWindow(); }
+MakeHook(AgentInstallHook, AgentInstallFunc);
+
 HOOKPROTONHNONP(AgentSendDeferredFunc, void) {
     struct ChatRequestSettings chatSettings;
     STRPTR text;
@@ -609,6 +614,7 @@ HOOKPROTONHNONP(AgentSendDeferredFunc, void) {
     }
 
     saveModelString();
+    commitAgentInstallWindow();
     serial = agentSessionSerial();
     turnStart = agentTranscriptLength;
     {
@@ -845,6 +851,10 @@ Object *createAgentPage(void) {
                 MUIA_CycleChain, TRUE,
                 MUIA_InputMode, MUIV_InputMode_RelVerify,
             TAG_DONE),
+            Child, agentInstallButton = MUI_MakeObject(MUIO_Button, STRING_AGENT_INSTALL_BUTTON,
+                MUIA_CycleChain, TRUE,
+                MUIA_InputMode, MUIV_InputMode_RelVerify,
+            TAG_DONE),
         End,
         Child, VGroup,
             Child, HGroup, MUIA_VertWeight, 60,
@@ -870,6 +880,7 @@ void addAgentPageActions(void) {
         return;
     createAgentEditorWindow();
     createSkillManagerWindow();
+    createAgentInstallWindow();
     agentSetRequesterWindow(mainWindowObject);
     /* Shown instead of the program's windows while the agent operates the
      * desktop */
@@ -901,6 +912,8 @@ void addAgentPageActions(void) {
              2, MUIM_CallHook, &AgentEditMcpHook);
     DoMethod(agentSkillsButton, MUIM_Notify, MUIA_Pressed, FALSE,
              agentSkillsButton, 2, MUIM_CallHook, &AgentSkillsHook);
+    DoMethod(agentInstallButton, MUIM_Notify, MUIA_Pressed, FALSE,
+             agentInstallButton, 2, MUIM_CallHook, &AgentInstallHook);
     DoMethod(agentNewSessionButton, MUIM_Notify, MUIA_Pressed, FALSE,
              agentNewSessionButton, 2, MUIM_CallHook, &AgentNewSessionHook);
     DoMethod(agentSendButton, MUIM_Notify, MUIA_Pressed, FALSE,

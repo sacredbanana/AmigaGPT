@@ -47,6 +47,7 @@ Major modules:
 - `agentdesktop.c` — screenshot of the front screen (scaled, PNG via zlib, which is why `-lz` is linked) and mouse and keyboard input through `input.device` and `keymap.library`. The pixel reading differs per platform: cybergraphics on OS3 and MorphOS with a pen-by-pen fallback for planar screens, `ReadPixelColor()` on OS4.
 - `agentmcp.c` — MCP client for remote servers (Streamable HTTP, JSON-RPC), configured by `mcp.json`.
 - `AgentPage.c` — the Agent tab of the main window (GUI build only; the whole file is inside `#ifndef DAEMON`).
+- `AgentInstallWindow.c` — the Agent tab's Downloads and installing window (download drawer, programs drawer, who goes through installers; GUI build only). The settings themselves live in `agent.c`, which also builds the prompt section that makes the agent always install a package with its own installer, and the `run_installer` tool that opens it through workbench.library's `OpenWorkbenchObjectA()` (V44).
 - `ARexx.c` — ARexx port handler. The GUI listens on port `AMIGAGPT`, the daemon on `AMIGAGPTD`. Command set is documented in `README.md` (SENDMESSAGE, CREATEIMAGE, SPEAKTEXT, NEWCHAT, AGENT, LIST\*).
 - `version.h` — `BUILD_NUMBER` is auto-incremented by `sed` in the Makefile on every C compile; do not hand-edit.
 

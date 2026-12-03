@@ -2373,6 +2373,10 @@ msgid ""
 "/approval ask|readonly|edits|auto - choose what runs without asking\n"
 "/effort default|low|medium|high - choose the reasoning effort\n"
 "/model <name> - choose the model (default for the chat model)\n"
+"/downloads <drawer> - choose where downloads go (none for the default)\n"
+"/programs <drawer> - choose where programs are installed (none for the "
+"default)\n"
+"/installers user|agent - choose who goes through installers\n"
 "/skills - list the skills\n"
 "/commands - list your own commands\n"
 "/agents - list the subagents\n"
@@ -2393,6 +2397,9 @@ msgstr ""
 "/approval ask|readonly|edits|auto - velg hva som kjøres uten å spørre\n"
 "/effort default|low|medium|high - velg resonneringsinnsatsen\n"
 "/model <navn> - velg modellen (default for chatmodellen)\n"
+"/downloads <skuff> - velg hvor nedlastinger lagres (none for standard)\n"
+"/programs <skuff> - velg hvor programmer installeres (none for standard)\n"
+"/installers user|agent - velg hvem som går gjennom installasjonsprogrammer\n"
 "/skills - vis skills\n"
 "/commands - vis dine egne kommandoer\n"
 "/agents - vis underagentene\n"
@@ -2582,6 +2589,125 @@ msgstr ""
 "skills-skuffen i et prosjekt bare i det prosjektet. Skills som agenten "
 "oppretter eller endrer, vises her med en gang. Innebygde skills kan ikke "
 "redigeres eller slettes."
+
+#: src/AgentPage.c
+msgctxt "STRING_AGENT_INSTALL_BUTTON (487//)"
+msgid "Downloads and installing..."
+msgstr "Nedlastinger og installering..."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_WINDOW_TITLE (488//)"
+msgid "Downloads and installing"
+msgstr "Nedlastinger og installering"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER (489//)"
+msgid "Download drawer"
+msgstr "Nedlastingsskuff"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_DOWNLOAD_DRAWER (490//)"
+msgid "Select the drawer for downloads"
+msgstr "Velg skuffen for nedlastinger"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER_HELP (491//)"
+msgid ""
+"Where the agent saves the files it downloads. Leave this empty to use the "
+"project drawer, or RAM: when no project is active."
+msgstr ""
+"Hvor agenten lagrer filene den laster ned. La feltet stå tomt for å bruke "
+"prosjektskuffen, eller RAM: når ikke noe prosjekt er aktivt."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER (492//)"
+msgid "Programs drawer"
+msgstr "Programskuff"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_INSTALL_DRAWER (493//)"
+msgid "Select the drawer for programs"
+msgstr "Velg skuffen for programmer"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER_HELP (494//)"
+msgid ""
+"Where the agent installs programs, each in a drawer of its own. Command-line "
+"tools that must be in the command path go to C: instead. Leave this empty to "
+"use the place each installer suggests."
+msgstr ""
+"Hvor agenten installerer programmer, hvert i sin egen skuff. "
+"Kommandolinjeverktøy som må ligge i kommandostien, havner i C: i stedet. La "
+"feltet stå tomt for å bruke stedet hvert installasjonsprogram foreslår."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS (495//)"
+msgid "Installers"
+msgstr "Installasjonsprogrammer"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_USER (496//)"
+msgid "I go through them myself"
+msgstr "Jeg går gjennom dem selv"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_AGENT (497//)"
+msgid "The agent goes through them"
+msgstr "Agenten går gjennom dem"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_HELP (498//)"
+msgid ""
+"A package that comes with an installer is always installed with it. The "
+"agent either opens the installer and waits while you go through it, or goes "
+"through it itself with the mouse and keyboard."
+msgstr ""
+"En pakke som kommer med et installasjonsprogram, installeres alltid med det. "
+"Agenten åpner enten installasjonsprogrammet og venter mens du går gjennom "
+"det, eller går gjennom det selv med mus og tastatur."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_TITLE (499//)"
+msgid "Installer"
+msgstr "Installer"
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPENED (500//)"
+msgid ""
+"The agent has opened the installer %s.\n"
+"Go through it in its window."
+msgstr ""
+"Agenten har åpnet installasjonsprogrammet %s.\n"
+"Gå gjennom det i vinduet."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPEN_IT (501//)"
+msgid ""
+"The agent wants to install a package with its installer, %s.\n"
+"Workbench could not open it, so please double-click its icon and go through "
+"it."
+msgstr ""
+"Agenten vil installere en pakke med installasjonsprogrammet, %s.\n"
+"Workbench kunne ikke åpne det, så dobbeltklikk på ikonet og gå gjennom det."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_DRAWER (502//)"
+msgid ""
+"When it asks where to install, your programs drawer is %s (C: for command-"
+"line tools)."
+msgstr ""
+"Når det spør hvor det skal installeres, er programskuffen din %s (C: for "
+"kommandolinjeverktøy)."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_WHEN_DONE (503//)"
+msgid "Choose Finished once the installer has closed."
+msgstr "Velg Ferdig når installasjonsprogrammet er lukket."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_BUTTONS (504//)"
+msgid "*_Finished|_Not installed"
+msgstr "*_Ferdig|_Ikke installert"
 
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."

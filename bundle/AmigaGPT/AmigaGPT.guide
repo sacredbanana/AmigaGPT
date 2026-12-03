@@ -656,6 +656,7 @@ The agent talks to the active chat provider, so it works with OpenAI, Google Gem
   identify_file      work out a file's type
   fetch_url          read a web page or a web API
   download_file      download a file from the web
+  run_installer      install a package with its own installer
   generate_image     generate a picture with the active image provider
   list_arexx_ports   list the ARexx ports of running programs
   arexx              send an ARexx command to a program
@@ -681,6 +682,20 @@ AmigaGPT iconifies itself while the agent works on the desktop, so its own windo
 When your Amiga is emulated by Amiberry and the Host-Tools commands are installed in @{i}C:@{ui}, the agent gets a @{i}host_command@{ui} tool that runs a command in the shell of the host computer and returns its output. The agent is told to stay on the Amiga for anything the Amiga can do, and to use the host only for what is impossible or impractical there.
 
 On a real Amiga, or without Host-Tools, the tool is not offered. Host-Tools is available from https://github.com/BlitterStudio/host-tools
+
+@{b}@{u}Downloads and installing@{uu}@{ub}
+
+@{b}Downloads and installing...@{ub} opens a window with three settings:
+
+  @{b}Download drawer@{ub}   where the agent saves what it downloads. Empty means the project drawer, or RAM: with no project.
+  @{b}Programs drawer@{ub}   where it installs programs, each in a drawer of its own. Command-line tools that must be in the command path go to @{i}C:@{ui} instead. Empty means wherever each installer suggests.
+  @{b}Installers@{ub}        who goes through a package's installer: you, or the agent.
+
+A package that comes with an installer (an Install icon run by Installer, or an install program) is always installed with it, never by copying its files. The agent finds the installer after unpacking and opens it as a double-click would: through Workbench, or with WBRun when another desktop such as Directory Opus replaces Workbench.
+
+With @{b}I go through them myself@{ub} the agent waits with a requester while you go through the installer, and carries on once you choose @{b}Finished@{ub}. With @{b}The agent goes through them@{ub} it operates the installer itself with the screenshot, mouse and keyboard tools, and chooses your programs drawer when the installer asks where to install.
+
+Opening an installer through Workbench needs workbench.library 44 (AmigaOS 3.5 or later). When neither Workbench nor WBRun can open it, the requester asks you to double-click it yourself.
 
 @{b}@{u}Approval@{uu}@{ub}
 
@@ -734,6 +749,9 @@ Messages starting with "/" are commands:
   /approval ask|readonly|edits|auto
   /effort default|low|medium|high
   /model <name>                 choose the model (default for the chat model)
+  /downloads <drawer>           set the download drawer (none for the default)
+  /programs <drawer>            set the programs drawer (none for the default)
+  /installers user|agent        choose who goes through installers
   /skills  /commands  /agents   list skills, your commands, subagents
   /mcp                          list the MCP servers and their tools
   /init                         have the agent write AGENTS.md

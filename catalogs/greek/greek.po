@@ -2410,6 +2410,10 @@ msgid ""
 "/approval ask|readonly|edits|auto - choose what runs without asking\n"
 "/effort default|low|medium|high - choose the reasoning effort\n"
 "/model <name> - choose the model (default for the chat model)\n"
+"/downloads <drawer> - choose where downloads go (none for the default)\n"
+"/programs <drawer> - choose where programs are installed (none for the "
+"default)\n"
+"/installers user|agent - choose who goes through installers\n"
 "/skills - list the skills\n"
 "/commands - list your own commands\n"
 "/agents - list the subagents\n"
@@ -2430,6 +2434,12 @@ msgstr ""
 "/approval ask|readonly|edits|auto - επιλογή του τι εκτελείται χωρίς ερώτηση\n"
 "/effort default|low|medium|high - επιλογή της προσπάθειας συλλογισμού\n"
 "/model <όνομα> - επιλογή μοντέλου (default για το μοντέλο συνομιλίας)\n"
+"/downloads <συρτάρι> - επιλογή του πού αποθηκεύονται οι λήψεις (none για την "
+"προεπιλογή)\n"
+"/programs <συρτάρι> - επιλογή του πού εγκαθίστανται τα προγράμματα (none για "
+"την προεπιλογή)\n"
+"/installers user|agent - επιλογή του ποιος ολοκληρώνει τα προγράμματα "
+"εγκατάστασης\n"
 "/skills - λίστα των δεξιοτήτων\n"
 "/commands - λίστα των δικών σας εντολών\n"
 "/agents - λίστα των υποπρακτόρων\n"
@@ -2621,6 +2631,129 @@ msgstr ""
 "δεξιότητες στο συρτάρι .agents/skills ενός έργου μόνο σε εκείνο το έργο. Οι "
 "δεξιότητες που δημιουργεί ή αλλάζει ο πράκτορας εμφανίζονται εδώ αμέσως. Οι "
 "ενσωματωμένες δεξιότητες δεν μπορούν να επεξεργαστούν ούτε να διαγραφούν."
+
+#: src/AgentPage.c
+msgctxt "STRING_AGENT_INSTALL_BUTTON (487//)"
+msgid "Downloads and installing..."
+msgstr "Λήψεις και εγκατάσταση..."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_WINDOW_TITLE (488//)"
+msgid "Downloads and installing"
+msgstr "Λήψεις και εγκατάσταση"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER (489//)"
+msgid "Download drawer"
+msgstr "Συρτάρι λήψεων"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_DOWNLOAD_DRAWER (490//)"
+msgid "Select the drawer for downloads"
+msgstr "Επιλέξτε το συρτάρι για τις λήψεις"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER_HELP (491//)"
+msgid ""
+"Where the agent saves the files it downloads. Leave this empty to use the "
+"project drawer, or RAM: when no project is active."
+msgstr ""
+"Πού αποθηκεύει ο πράκτορας τα αρχεία που κατεβάζει. Αφήστε το κενό για να "
+"χρησιμοποιηθεί το συρτάρι του έργου ή το RAM: όταν δεν υπάρχει ενεργό έργο."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER (492//)"
+msgid "Programs drawer"
+msgstr "Συρτάρι προγραμμάτων"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_INSTALL_DRAWER (493//)"
+msgid "Select the drawer for programs"
+msgstr "Επιλέξτε το συρτάρι για τα προγράμματα"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER_HELP (494//)"
+msgid ""
+"Where the agent installs programs, each in a drawer of its own. Command-line "
+"tools that must be in the command path go to C: instead. Leave this empty to "
+"use the place each installer suggests."
+msgstr ""
+"Πού εγκαθιστά ο πράκτορας τα προγράμματα, το καθένα σε δικό του συρτάρι. Τα "
+"εργαλεία γραμμής εντολών που πρέπει να βρίσκονται στη διαδρομή εντολών "
+"πηγαίνουν αντί γι' αυτό στο C:. Αφήστε το κενό για να χρησιμοποιηθεί η θέση "
+"που προτείνει κάθε πρόγραμμα εγκατάστασης."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS (495//)"
+msgid "Installers"
+msgstr "Προγράμματα εγκατάστασης"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_USER (496//)"
+msgid "I go through them myself"
+msgstr "Τα ολοκληρώνω μόνος μου"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_AGENT (497//)"
+msgid "The agent goes through them"
+msgstr "Τα ολοκληρώνει ο πράκτορας"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_HELP (498//)"
+msgid ""
+"A package that comes with an installer is always installed with it. The "
+"agent either opens the installer and waits while you go through it, or goes "
+"through it itself with the mouse and keyboard."
+msgstr ""
+"Ένα πακέτο που συνοδεύεται από πρόγραμμα εγκατάστασης εγκαθίσταται πάντα με "
+"αυτό. Ο πράκτορας είτε ανοίγει το πρόγραμμα εγκατάστασης και περιμένει όσο "
+"το ολοκληρώνετε, είτε το ολοκληρώνει μόνος του με το ποντίκι και το "
+"πληκτρολόγιο."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_TITLE (499//)"
+msgid "Installer"
+msgstr "Πρόγραμμα εγκατάστασης"
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPENED (500//)"
+msgid ""
+"The agent has opened the installer %s.\n"
+"Go through it in its window."
+msgstr ""
+"Ο πράκτορας άνοιξε το πρόγραμμα εγκατάστασης %s.\n"
+"Ολοκληρώστε το στο παράθυρό του."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPEN_IT (501//)"
+msgid ""
+"The agent wants to install a package with its installer, %s.\n"
+"Workbench could not open it, so please double-click its icon and go through "
+"it."
+msgstr ""
+"Ο πράκτορας θέλει να εγκαταστήσει ένα πακέτο με το πρόγραμμα εγκατάστασής "
+"του, %s.\n"
+"Το Workbench δεν μπόρεσε να το ανοίξει, οπότε κάντε διπλό κλικ στο εικονίδιό "
+"του και ολοκληρώστε το."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_DRAWER (502//)"
+msgid ""
+"When it asks where to install, your programs drawer is %s (C: for command-"
+"line tools)."
+msgstr ""
+"Όταν ρωτήσει πού να γίνει η εγκατάσταση, το συρτάρι προγραμμάτων σας είναι "
+"%s (C: για εργαλεία γραμμής εντολών)."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_WHEN_DONE (503//)"
+msgid "Choose Finished once the installer has closed."
+msgstr "Επιλέξτε Ολοκληρώθηκε μόλις κλείσει το πρόγραμμα εγκατάστασης."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_BUTTONS (504//)"
+msgid "*_Finished|_Not installed"
+msgstr "*_Ολοκληρώθηκε|_Δεν εγκαταστάθηκε"
 
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."

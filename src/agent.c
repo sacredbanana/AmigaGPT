@@ -6,6 +6,7 @@
 #include <libraries/mui.h>
 #include <proto/dos.h>
 #include <proto/exec.h>
+#include <proto/wb.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -108,8 +109,18 @@ static const struct AgentToolDefinition BUILT_IN_TOOLS[] = {
      "archives and other files that are not text.",
      "{\"type\":\"object\",\"properties\":{\"url\":{\"type\":\"string\","
      "\"description\":\"The http:// or https:// address of the file\"},\"path\":{"
-     "\"type\":\"string\",\"description\":\"Where to save it\"}},"
-     "\"required\":[\"url\",\"path\"]}"},
+     "\"type\":\"string\",\"description\":\"Where to save it. Leave it out "
+     "to save it in the download drawer under the name in the address\"}},"
+     "\"required\":[\"url\"]}"},
+    {"run_installer", AGENT_TOOL_EXECUTE,
+     "Install a package with its own installer, as the user would by "
+     "double-clicking its Install icon. A package that comes with an "
+     "installer must always be installed with this, never by copying its "
+     "files.",
+     "{\"type\":\"object\",\"properties\":{\"path\":{\"type\":\"string\","
+     "\"description\":\"The installer icon, without .info, or the drawer "
+     "the package was unpacked in, to look for its installer there\"}},"
+     "\"required\":[\"path\"]}"},
     {"generate_image", AGENT_TOOL_EXECUTE,
      "Generate a picture from a description with the user's image provider "
      "and save it as a file.",
@@ -140,7 +151,11 @@ static const struct AgentToolDefinition BUILT_IN_TOOLS[] = {
      "\"integer\"}},\"required\":[\"action\",\"x\",\"y\"]}"},
     {"keyboard", AGENT_TOOL_EXECUTE,
      "Type text or press a key in whichever window is active. Click a "
-     "window or text field first to make it the one that receives keys.",
+     "window or text field first to make it the one that receives keys. "
+     "Amiga text fields insert at the cursor and a click may put it at the "
+     "start, so to replace a field's text press right with shift (end of "
+     "the text), then backspace with shift (deletes everything before the "
+     "cursor), then type.",
      "{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\","
      "\"description\":\"Text to type. A line break presses Return\"},"
      "\"key\":{\"type\":\"string\",\"description\":\"A key to press: a "
@@ -805,6 +820,41 @@ void agentSetModel(CONST_STRPTR model) {
     json_object_object_add(settings, "model",
                            json_object_new_string(model != NULL ? model : ""));
     saveSettings();
+}
+
+AgentInstallerMode agentGetInstallerMode(void) {
+    LONG mode = settingsGetInt("installerMode", AGENT_INSTALLER_USER);
+    if (mode < 0 || mode >= AGENT_INSTALLER_COUNT)
+        mode = AGENT_INSTALLER_USER;
+    return (AgentInstallerMode)mode;
+}
+
+void agentSetInstallerMode(AgentInstallerMode mode) {
+    settingsSetInt("installerMode", (LONG)mode);
+}
+
+static void settingsSetString(CONST_STRPTR key, CONST_STRPTR value) {
+    if (settings == NULL)
+        return;
+    json_object_object_add(settings, key,
+                           json_object_new_string(value != NULL ? value : ""));
+    saveSettings();
+}
+
+CONST_STRPTR agentGetDownloadDrawer(void) {
+    return jsonString(settings, "downloadDrawer");
+}
+
+void agentSetDownloadDrawer(CONST_STRPTR drawer) {
+    settingsSetString("downloadDrawer", drawer);
+}
+
+CONST_STRPTR agentGetInstallDrawer(void) {
+    return jsonString(settings, "installDrawer");
+}
+
+void agentSetInstallDrawer(CONST_STRPTR drawer) {
+    settingsSetString("installDrawer", drawer);
 }
 
 CONST_STRPTR agentEffectiveModel(void) {
@@ -1503,6 +1553,103 @@ static STRPTR addNearbyInstructions(STRPTR result, CONST_STRPTR path,
     return result;
 }
 
+/* Append a drawer from the settings to the prompt, in UTF-8 */
+static void appendDrawer(struct AgentBuffer *buffer, CONST_STRPTR drawer) {
+    STRPTR utf8 = agentToUtf8(drawer);
+    agentBufferAppend(buffer, utf8 != NULL ? utf8 : drawer);
+    if (utf8 != NULL)
+        FreeVec(utf8);
+}
+
+/**
+ * Where downloads and programs go, and how packages with an installer are
+ * installed: always with the installer, gone through by the user or by the
+ * agent as the user chose
+ **/
+static void appendInstallingSection(struct AgentBuffer *buffer) {
+    CONST_STRPTR downloads = agentGetDownloadDrawer();
+    CONST_STRPTR programs = agentGetInstallDrawer();
+
+    agentBufferAppend(buffer,
+                      "\n\n# Downloading and installing software\n\n"
+                      "- Downloads: ");
+    if (downloads[0] != '\0') {
+        agentBufferAppend(buffer, "save the files you download in ");
+        appendDrawer(buffer, downloads);
+        agentBufferAppend(buffer, " unless the user names another place");
+    } else {
+        agentBufferAppend(buffer, "save the files you download in the "
+                                  "project drawer, or in RAM: when no "
+                                  "project is active, unless the user names "
+                                  "another place");
+    }
+    agentBufferAppend(
+        buffer,
+        ". download_file saves there when you leave out path. Unpack an "
+        "archive into a drawer of its own next to it.\n"
+        "- Programs: ");
+    if (programs[0] != '\0') {
+        agentBufferAppend(buffer, "install programs in ");
+        appendDrawer(buffer, programs);
+        agentBufferAppend(buffer, ", each in a drawer of its own, unless the "
+                                  "user names another place.");
+    } else {
+        agentBufferAppend(buffer, "the user has not chosen a drawer for "
+                                  "programs. Use the one the installer "
+                                  "suggests, or ask the user when there is "
+                                  "no installer.");
+    }
+    agentBufferAppend(
+        buffer,
+        " A command-line tool that has to be in the command path to be used "
+        "goes in C: instead, as do the commands in a package's C drawer. "
+        "Libraries go in LIBS:, devices in DEVS: and fonts in FONTS:, as the "
+        "package's documentation says.\n"
+        "- Installers: when a package comes with an installer (an icon such "
+        "as Install or Install-English whose default tool is Installer, or "
+        "an install program), you MUST install it by calling run_installer "
+        "with that icon, or with the drawer it was unpacked in. Never "
+        "install such a package without its installer by copying its "
+        "files, changing assigns or editing startup scripts yourself, even "
+        "when that looks quicker, unless the user tells you to skip the "
+        "installer. Look for the installer with list_directory after "
+        "unpacking.\n- ");
+    if (agentGetInstallerMode() == AGENT_INSTALLER_AGENT) {
+        agentBufferAppend(
+            buffer,
+            "The user lets you go through installers yourself. "
+            "run_installer opens the installer; then operate it with the "
+            "screenshot, mouse and keyboard tools. Take a screenshot after "
+            "every step and read each page before you answer it. Choose the "
+            "Intermediate user level unless something you need is only "
+            "offered to Experts, and install for real, not as a pretend "
+            "run. When it asks where to install, choose ");
+        if (programs[0] != '\0') {
+            agentBufferAppend(buffer, "a drawer for the program in ");
+            appendDrawer(buffer, programs);
+        } else {
+            agentBufferAppend(buffer, "what it suggests");
+        }
+        agentBufferAppend(
+            buffer,
+            ", or C: for command-line tools: create that drawer first if it "
+            "does not exist, replace the text in the installer's drawer field "
+            "with it, and check in a screenshot that the field shows exactly "
+            "that path before you go on. Otherwise accept its suggestions "
+            "unless the user asked for something else. Carry on until the "
+            "installer has finished and closed, then check the result and "
+            "report it, including anything the installer said must be done, "
+            "such as a reboot.");
+    } else {
+        agentBufferAppend(
+            buffer,
+            "The user goes through installers themselves. run_installer "
+            "opens the installer and waits until the user says they are "
+            "done; do not operate it with the mouse or keyboard. Afterwards "
+            "check the result and report it.");
+    }
+}
+
 static STRPTR buildSystemPrompt(struct json_object *subagent) {
     static CONST_STRPTR approvalNotes[] = {
         "Reading local files is always allowed. The user is asked before a "
@@ -1567,14 +1714,6 @@ static STRPTR buildSystemPrompt(struct json_object *subagent) {
         "- Assign NAME: with nothing after it removes that assign; it does "
         "not show it. List assigns with Assign alone or check one with "
         "Assign NAME: EXISTS. Never remove an assign unless the user asks.\n"
-        "- To install software that comes with an Installer script (an "
-        "Install icon), such as AmiSSL or MUI, download and unpack it, then "
-        "open the installer for the user with WBRun <path of the installer "
-        "icon, without .info> and tell them to finish it there. Do not copy "
-        "its files, change assigns or edit startup scripts yourself unless "
-        "the user tells you not to open the installer and to do the whole "
-        "install. If WBRun is not installed, tell the user where the "
-        "installer is instead.\n"
         "- You are running inside AmigaGPT. Do not send ARexx commands to "
         "AmigaGPT's own port and do not run askgpt.\n"
         "Files are stored in the ISO 8859-1 character set, and other Amiga "
@@ -1629,6 +1768,7 @@ static STRPTR buildSystemPrompt(struct json_object *subagent) {
                                    "paths with a device name.\n");
     }
     agentBufferAppend(&buffer, approvalNotes[agentGetApprovalMode()]);
+    appendInstallingSection(&buffer);
 
     if (subagent == NULL) {
         if (skills != NULL && json_object_array_length(skills) > 0) {
@@ -2503,10 +2643,69 @@ static STRPTR toolFetchUrl(struct json_object *arguments, BOOL *isError) {
     return bufferTake(&buffer);
 }
 
+/* The drawer downloads go in when no path is given */
+static CONST_STRPTR downloadDrawer(void) {
+    CONST_STRPTR drawer = agentGetDownloadDrawer();
+    if (drawer[0] == '\0')
+        drawer = activeProjectPath();
+    return drawer[0] != '\0' ? drawer : (CONST_STRPTR) "RAM:";
+}
+
+/* The file name at the end of a web address, decoded, in the local
+ * character set, or "download" when it has none */
+static void fileNameFromUrl(CONST_STRPTR url, STRPTR out, ULONG size) {
+    UBYTE utf8[256];
+    CONST_STRPTR start = url;
+    CONST_STRPTR p;
+    STRPTR local;
+    ULONG length = 0;
+
+    p = strstr(url, "://");
+    if (p != NULL)
+        start = p + 3;
+    for (p = start; *p != '\0' && *p != '?' && *p != '#'; p++) {
+        if (*p == '/')
+            start = p + 1;
+    }
+    for (p = start; *p != '\0' && *p != '?' && *p != '#' &&
+                    length + 1 < sizeof(utf8);
+         p++) {
+        UBYTE c = *p;
+        if (c == '%' && p[1] != '\0' && p[2] != '\0') {
+            UBYTE hex[3];
+            hex[0] = p[1];
+            hex[1] = p[2];
+            hex[2] = '\0';
+            c = (UBYTE)strtol(hex, NULL, 16);
+            p += 2;
+        }
+        /* Nothing that AmigaDOS would read as a device or drawer */
+        if (c == ':' || c == '/' || c < 32)
+            c = '_';
+        utf8[length++] = c;
+    }
+    utf8[length] = '\0';
+    local = agentToLocal(utf8);
+    strncpy(out, local != NULL && local[0] != '\0' ? local : "download",
+            size - 1);
+    out[size - 1] = '\0';
+    if (local != NULL)
+        FreeVec(local);
+}
+
+static void noEntry(CONST_STRPTR name, BOOL isDirectory, APTR userData) {}
+
+static BOOL isDrawer(CONST_STRPTR path) {
+    return scanDirectory(path, noEntry, NULL);
+}
+
 static STRPTR toolDownloadFile(struct json_object *arguments, BOOL *isError) {
     UBYTE path[AGENT_PATH_LENGTH];
+    UBYTE name[128];
     UBYTE headers[2048];
     UBYTE message[AGENT_PATH_LENGTH + 64];
+    CONST_STRPTR url = jsonString(arguments, "url");
+    CONST_STRPTR pathArgument = jsonString(arguments, "path");
     LONG status = 0;
     ULONG length = 0;
     STRPTR body;
@@ -2514,8 +2713,24 @@ static STRPTR toolDownloadFile(struct json_object *arguments, BOOL *isError) {
     BOOL saved;
 
     *isError = TRUE;
-    body = httpGetFollowing(jsonString(arguments, "url"), &status, headers,
-                            sizeof(headers), &length);
+    /* With no path, or a drawer as the path, the file keeps its name from
+     * the address */
+    fileNameFromUrl(url, name, sizeof(name));
+    if (pathArgument[0] == '\0') {
+        joinPath(path, sizeof(path), downloadDrawer(), name);
+    } else {
+        ULONG pathLength;
+        resolvePath(pathArgument, path, sizeof(path));
+        pathLength = strlen(path);
+        if (pathLength > 0 &&
+            (path[pathLength - 1] == ':' || path[pathLength - 1] == '/' ||
+             isDrawer(path))) {
+            if (path[pathLength - 1] == '/')
+                path[pathLength - 1] = '\0';
+            AddPart(path, name, sizeof(path));
+        }
+    }
+    body = httpGetFollowing(url, &status, headers, sizeof(headers), &length);
     if (body == NULL)
         return agentDuplicate("Error: nothing was received. Check that the "
                               "address starts with http:// or https://.");
@@ -2527,7 +2742,6 @@ static STRPTR toolDownloadFile(struct json_object *arguments, BOOL *isError) {
                  status);
         return agentDuplicate(message);
     }
-    resolvePath(jsonString(arguments, "path"), path, sizeof(path));
     ensureParentDirectories(path);
     saved = agentWriteFile(path, body, length);
     FreeVec(body);
@@ -2540,6 +2754,337 @@ static STRPTR toolDownloadFile(struct json_object *arguments, BOOL *isError) {
         FreeVec(pathUtf8);
     *isError = FALSE;
     return agentDuplicate(message);
+}
+
+/* ------------------------------------------------------------------------
+ * Installers
+ * ---------------------------------------------------------------------- */
+
+#define AGENT_INSTALLER_SEARCH_DEPTH 2
+#define AGENT_INSTALLER_MAX_DRAWERS 8
+
+struct InstallerSearch {
+    UBYTE best[108];
+    LONG bestScore;
+    UBYTE drawers[AGENT_INSTALLER_MAX_DRAWERS][108];
+    ULONG drawerCount;
+};
+
+static BOOL containsNoCase(CONST_STRPTR text, CONST_STRPTR part) {
+    ULONG partLength = strlen(part);
+    for (; *text != '\0'; text++) {
+        if (strncasecmp(text, part, partLength) == 0)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+/**
+ * How much an entry looks like the icon of a package's installer: Install,
+ * Install-English, Install_AmiSSL. Not the Installer program a package may
+ * bring along, and not its documents.
+ * @return 0 for no, more for a better match
+ **/
+static LONG installerIconScore(CONST_STRPTR name) {
+    static CONST_STRPTR documents[] = {".guide", ".readme", ".txt", ".doc",
+                                       ".html", ".pdf", NULL};
+    UBYTE base[108];
+    ULONG length = strlen(name);
+    CONST_STRPTR dot;
+    LONG score = 1;
+    ULONG i;
+
+    if (length <= 5 || length - 5 >= sizeof(base) ||
+        strcasecmp(name + length - 5, ".info") != 0)
+        return 0;
+    memcpy(base, name, length - 5);
+    base[length - 5] = '\0';
+    if (strncasecmp(base, "Install", 7) != 0 ||
+        strcasecmp(base, "Installer") == 0)
+        return 0;
+    dot = strrchr(base, '.');
+    for (i = 0; dot != NULL && documents[i] != NULL; i++) {
+        if (strcasecmp(dot, documents[i]) == 0)
+            return 0;
+    }
+    if (strcasecmp(base, "Install") == 0)
+        score += 1;
+    /* The English one, when there is one per language */
+    if (containsNoCase(base, "English"))
+        score += 2;
+    return score;
+}
+
+static void installerEntryFound(CONST_STRPTR name, BOOL isDirectory,
+                                APTR userData) {
+    struct InstallerSearch *search = (struct InstallerSearch *)userData;
+    LONG score;
+    if (isDirectory) {
+        if (search->drawerCount < AGENT_INSTALLER_MAX_DRAWERS &&
+            strlen(name) < sizeof(search->drawers[0]))
+            strcpy(search->drawers[search->drawerCount++], name);
+        return;
+    }
+    score = installerIconScore(name);
+    if (score > search->bestScore) {
+        ULONG length = strlen(name) - 5;
+        memcpy(search->best, name, length);
+        search->best[length] = '\0';
+        search->bestScore = score;
+    }
+}
+
+/**
+ * Look for an installer icon in a drawer, then in the drawers inside it,
+ * where an archive usually unpacks its package
+ * @param out receives the installer without .info
+ **/
+static BOOL findInstaller(CONST_STRPTR drawer, STRPTR out, ULONG size,
+                          ULONG depth) {
+    struct InstallerSearch *search =
+        AllocVec(sizeof(struct InstallerSearch), MEMF_ANY | MEMF_CLEAR);
+    BOOL found = FALSE;
+    ULONG i;
+    if (search == NULL)
+        return FALSE;
+    if (scanDirectory(drawer, installerEntryFound, search)) {
+        if (search->bestScore > 0) {
+            joinPath(out, size, drawer, search->best);
+            /* The icon of a drawer called Install is not an installer */
+            found = !isDrawer(out);
+        }
+        for (i = 0; !found && depth > 0 && i < search->drawerCount; i++) {
+            UBYTE inner[AGENT_PATH_LENGTH];
+            joinPath(inner, sizeof(inner), drawer, search->drawers[i]);
+            found = findInstaller(inner, out, size, depth - 1);
+        }
+    }
+    FreeVec(search);
+    return found;
+}
+
+/**
+ * Have Workbench open an icon as if the user had double-clicked it, so an
+ * Installer script starts with its tooltypes just as it does by hand.
+ * Needs workbench.library V44 (AmigaOS 3.5 or later, AmigaOS 4, MorphOS).
+ **/
+static BOOL openWithWorkbench(CONST_STRPTR path) {
+    BOOL opened = FALSE;
+    struct Library *WorkbenchBase = OpenLibrary("workbench.library", 44);
+    if (WorkbenchBase == NULL)
+        return FALSE;
+#ifdef __AMIGAOS4__
+    {
+        struct WorkbenchIFace *IWorkbench = (struct WorkbenchIFace *)GetInterface(
+            WorkbenchBase, "main", 1, NULL);
+        if (IWorkbench != NULL) {
+            opened = OpenWorkbenchObjectA(path, NULL);
+            DropInterface((struct Interface *)IWorkbench);
+        }
+    }
+#else
+    opened = OpenWorkbenchObjectA((STRPTR)path, NULL);
+#endif
+    CloseLibrary(WorkbenchBase);
+    return opened;
+}
+
+/**
+ * Start an installer icon. Workbench does it when it is running; when
+ * another desktop such as Directory Opus replaces it, OpenWorkbenchObjectA()
+ * fails, so the WBRun command (AmigaOS 3.2 and 4, or WBStarter, which uses
+ * wbstart.library) starts it instead.
+ **/
+static BOOL openInstaller(CONST_STRPTR path) {
+    UBYTE command[AGENT_PATH_LENGTH + 16];
+    LONG exitCode = -1;
+    BOOL finished = FALSE;
+    STRPTR output;
+    if (openWithWorkbench(path))
+        return TRUE;
+    snprintf(command, sizeof(command), "WBRun \"%s\"", path);
+    output = runCommand(command, "", &exitCode, &finished);
+    if (output != NULL)
+        FreeVec(output);
+    return finished && exitCode == 0;
+}
+
+/**
+ * Ask whether the installer finished, in a system requester moved to the
+ * bottom of the screen so it does not cover the installer's window. The
+ * requester is polled rather than waited on, so the GUI and Stop keep
+ * working. Falls back to a MUI requester if Intuition cannot open one.
+ * @param body the question, with any '%' already doubled
+ * @return 1 for Finished, 0 for Not installed or Stop
+ **/
+static LONG askBesideInstaller(CONST_STRPTR body) {
+    struct EasyStruct easy;
+    struct Window *reference = NULL;
+    struct Window *requester;
+    UBYTE buttons[128];
+    CONST_STRPTR from = STRING_AGENT_INSTALLER_BUTTONS;
+    ULONG used = 0;
+    ULONG idcmp = 0;
+    LONG answer = -2;
+
+    /* EasyRequest gadget text has no '*' default or '_' shortcut marks */
+    for (; *from != '\0' && used < sizeof(buttons) - 1; from++) {
+        if (*from != '*' && *from != '_')
+            buttons[used++] = *from;
+    }
+    buttons[used] = '\0';
+
+#ifndef DAEMON
+    if (requesterWindow != NULL)
+        get(requesterWindow, MUIA_Window_Window, &reference);
+#endif
+    memset(&easy, 0, sizeof(easy));
+    easy.es_StructSize = sizeof(struct EasyStruct);
+    easy.es_Title = (UBYTE *)STRING_AGENT_INSTALLER_TITLE;
+    easy.es_TextFormat = (UBYTE *)body;
+    easy.es_GadgetFormat = buttons;
+    requester = BuildEasyRequestArgs(reference, &easy, 0, NULL);
+    /* 0 or 1 instead of a window means it could not open */
+    if ((ULONG)requester <= 1) {
+        return MUI_Request(app, requesterWindow,
+#ifdef __MORPHOS__
+                           NULL,
+#else
+                           MUIV_Requester_Image_Info,
+#endif
+                           STRING_AGENT_INSTALLER_TITLE,
+                           STRING_AGENT_INSTALLER_BUTTONS, (STRPTR)body,
+                           TAG_DONE);
+    }
+    if (requester->WScreen != NULL) {
+        WORD down = requester->WScreen->Height - requester->TopEdge -
+                    requester->Height;
+        if (down > 0)
+            MoveWindow(requester, 0, down);
+    }
+    while (answer == -2 || answer == -1) {
+        if (!pumpRequestEvents()) {
+            answer = 0;
+            break;
+        }
+        answer = SysReqHandler(requester, &idcmp, FALSE);
+        if (answer == -2 || answer == -1)
+            Delay(5);
+    }
+    FreeSysRequest(requester);
+    return answer;
+}
+
+/**
+ * Wait while the user goes through an installer
+ * @param opened whether Workbench opened it, or the user has to
+ * @return TRUE if the user says it finished
+ **/
+static BOOL waitForUserInstall(CONST_STRPTR installer, BOOL opened) {
+    struct AgentBuffer text = {NULL, 0, 0};
+    struct AgentBuffer body = {NULL, 0, 0};
+    UBYTE line[AGENT_PATH_LENGTH + 512];
+    CONST_STRPTR programs = agentGetInstallDrawer();
+    CONST_STRPTR p;
+    LONG answer;
+
+    /* The question has to be seen, so the windows come back for it */
+    showAfterDesktop();
+    snprintf(line, sizeof(line),
+             opened ? STRING_AGENT_INSTALLER_OPENED
+                    : STRING_AGENT_INSTALLER_OPEN_IT,
+             installer);
+    agentBufferAppend(&text, line);
+    if (programs[0] != '\0') {
+        snprintf(line, sizeof(line), STRING_AGENT_INSTALLER_DRAWER, programs);
+        agentBufferAppend(&text, "\n\n");
+        agentBufferAppend(&text, line);
+    }
+    agentBufferAppend(&text, "\n\n");
+    agentBufferAppend(&text, STRING_AGENT_INSTALLER_WHEN_DONE);
+    /* The requester treats its text as a format string */
+    for (p = text.data != NULL ? text.data : ""; *p != '\0'; p++) {
+        if (*p == '%')
+            agentBufferAppend(&body, "%");
+        agentBufferAppendLength(&body, p, 1);
+    }
+    agentBufferFree(&text);
+    answer = askBesideInstaller(body.data != NULL ? body.data : (STRPTR) "");
+    agentBufferFree(&body);
+    return answer == 1;
+}
+
+static STRPTR toolRunInstaller(struct json_object *arguments, BOOL *isError) {
+    UBYTE path[AGENT_PATH_LENGTH];
+    UBYTE installer[AGENT_PATH_LENGTH];
+    struct AgentBuffer result = {NULL, 0, 0};
+    STRPTR installerUtf8;
+    ULONG length;
+    BOOL opened;
+
+    *isError = TRUE;
+    resolvePath(jsonString(arguments, "path"), path, sizeof(path));
+    length = strlen(path);
+    if (length > 5 && strcasecmp(path + length - 5, ".info") == 0)
+        path[length - 5] = '\0';
+    if (path[0] == '\0')
+        return agentDuplicate("Error: path is empty.");
+    if (isDrawer(path)) {
+        if (!findInstaller(path, installer, sizeof(installer),
+                           AGENT_INSTALLER_SEARCH_DEPTH))
+            return agentDuplicate(
+                "Error: no installer icon was found in that drawer. List it "
+                "and give the path of the installer icon.");
+    } else {
+        UBYTE icon[AGENT_PATH_LENGTH + 8];
+        snprintf(icon, sizeof(icon), "%s.info", path);
+        if (!pathExists(path) && !pathExists(icon))
+            return agentDuplicate("Error: there is no installer at that "
+                                  "path.");
+        strncpy(installer, path, sizeof(installer) - 1);
+        installer[sizeof(installer) - 1] = '\0';
+    }
+
+    opened = openInstaller(installer);
+    installerUtf8 = agentToUtf8(installer);
+    if (agentGetInstallerMode() == AGENT_INSTALLER_AGENT) {
+        if (!opened) {
+            agentBufferAppend(&result, "Error: neither Workbench nor WBRun "
+                                       "could open the installer ");
+            agentBufferAppend(&result,
+                              installerUtf8 != NULL ? installerUtf8 : "");
+            agentBufferAppend(&result, ". Open its drawer and double-click "
+                                       "its icon with the mouse tool, or "
+                                       "tell the user where it is.");
+        } else {
+            agentBufferAppend(&result, "Workbench opened the installer ");
+            agentBufferAppend(&result,
+                              installerUtf8 != NULL ? installerUtf8 : "");
+            agentBufferAppend(
+                &result,
+                ". Its window may take a few seconds to appear. Go through it "
+                "now with the screenshot, mouse and keyboard tools, starting "
+                "with a screenshot, until it has finished and closed.");
+            *isError = FALSE;
+        }
+    } else if (waitForUserInstall(installer, opened)) {
+        agentBufferAppend(&result, "The user went through the installer ");
+        agentBufferAppend(&result, installerUtf8 != NULL ? installerUtf8 : "");
+        agentBufferAppend(&result, " and says it has finished. Check that "
+                                   "the program was installed, then "
+                                   "report.");
+        *isError = FALSE;
+    } else {
+        agentBufferAppend(&result, "The user says the installer ");
+        agentBufferAppend(&result, installerUtf8 != NULL ? installerUtf8 : "");
+        agentBufferAppend(&result,
+                          " did not finish: it was cancelled or failed. Do "
+                          "not install the package another way; ask the "
+                          "user what happened.");
+    }
+    if (installerUtf8 != NULL)
+        FreeVec(installerUtf8);
+    return bufferTake(&result);
 }
 
 static STRPTR toolGenerateImage(struct json_object *arguments, BOOL *isError) {
@@ -3251,6 +3796,8 @@ static STRPTR executeCall(CONST_STRPTR name, struct json_object *arguments,
         return toolFetchUrl(arguments, isError);
     if (strcmp(name, "download_file") == 0)
         return toolDownloadFile(arguments, isError);
+    if (strcmp(name, "run_installer") == 0)
+        return toolRunInstaller(arguments, isError);
     if (strcmp(name, "generate_image") == 0)
         return toolGenerateImage(arguments, isError);
     if (strcmp(name, "screenshot") == 0)
@@ -4211,6 +4758,7 @@ static void handleSlashCommand(CONST_STRPTR line, AgentOutputFunc output,
                                STRPTR *promptOut) {
     static CONST_STRPTR approvalNames[] = {"ask", "readonly", "edits", "auto"};
     static CONST_STRPTR effortNames[] = {"default", "low", "medium", "high"};
+    static CONST_STRPTR installerNames[] = {"user", "agent"};
     UBYTE name[64];
     CONST_STRPTR arguments = line + 1;
     struct json_object *entry;
@@ -4322,6 +4870,36 @@ static void handleSlashCommand(CONST_STRPTR line, AgentOutputFunc output,
                 agentSetEffort((AgentEffort)i);
         }
         output(AGENT_OUTPUT_INFO, effortNames[agentGetEffort()]);
+        output(AGENT_OUTPUT_INFO, "\n");
+    } else if (strcasecmp(name, "downloads") == 0 ||
+               strcasecmp(name, "programs") == 0) {
+        BOOL downloads = strcasecmp(name, "downloads") == 0;
+        CONST_STRPTR drawer;
+        STRPTR drawerUtf8;
+        if (arguments[0] != '\0') {
+            STRPTR local = agentToLocal(
+                strcasecmp(arguments, "none") == 0 ? "" : arguments);
+            if (downloads)
+                agentSetDownloadDrawer(local != NULL ? local : "");
+            else
+                agentSetInstallDrawer(local != NULL ? local : "");
+            if (local != NULL)
+                FreeVec(local);
+        }
+        drawer = downloads ? agentGetDownloadDrawer() : agentGetInstallDrawer();
+        drawerUtf8 = agentToUtf8(drawer);
+        output(AGENT_OUTPUT_INFO, drawer[0] != '\0' && drawerUtf8 != NULL
+                                      ? drawerUtf8
+                                      : (STRPTR) "-");
+        output(AGENT_OUTPUT_INFO, "\n");
+        if (drawerUtf8 != NULL)
+            FreeVec(drawerUtf8);
+    } else if (strcasecmp(name, "installers") == 0) {
+        for (i = 0; i < AGENT_INSTALLER_COUNT; i++) {
+            if (strcasecmp(arguments, installerNames[i]) == 0)
+                agentSetInstallerMode((AgentInstallerMode)i);
+        }
+        output(AGENT_OUTPUT_INFO, installerNames[agentGetInstallerMode()]);
         output(AGENT_OUTPUT_INFO, "\n");
     } else if (strcasecmp(name, "model") == 0) {
         if (arguments[0] != '\0')
@@ -4526,6 +5104,12 @@ LONG agentInit(void) {
         json_object_object_add(settings, "effort",
                                json_object_new_int(AGENT_EFFORT_DEFAULT));
         json_object_object_add(settings, "model", json_object_new_string(""));
+        json_object_object_add(settings, "downloadDrawer",
+                               json_object_new_string(""));
+        json_object_object_add(settings, "installDrawer",
+                               json_object_new_string(""));
+        json_object_object_add(settings, "installerMode",
+                               json_object_new_int(AGENT_INSTALLER_USER));
         json_object_object_add(settings, "activeProject",
                                json_object_new_string(""));
         json_object_object_add(settings, "projects", json_object_new_array());

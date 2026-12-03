@@ -2376,6 +2376,10 @@ msgid ""
 "/approval ask|readonly|edits|auto - choose what runs without asking\n"
 "/effort default|low|medium|high - choose the reasoning effort\n"
 "/model <name> - choose the model (default for the chat model)\n"
+"/downloads <drawer> - choose where downloads go (none for the default)\n"
+"/programs <drawer> - choose where programs are installed (none for the "
+"default)\n"
+"/installers user|agent - choose who goes through installers\n"
 "/skills - list the skills\n"
 "/commands - list your own commands\n"
 "/agents - list the subagents\n"
@@ -2396,6 +2400,11 @@ msgstr ""
 "/approval ask|readonly|edits|auto - zvoliť, čo sa spúšťa bez opýtania\n"
 "/effort default|low|medium|high - zvoliť úsilie pri uvažovaní\n"
 "/model <názov> - zvoliť model (default pre model chatu)\n"
+"/downloads <zásuvka> - zvoliť, kam sa ukladajú stiahnuté súbory (none pre "
+"predvolené umiestnenie)\n"
+"/programs <zásuvka> - zvoliť, kam sa inštalujú programy (none pre predvolené "
+"umiestnenie)\n"
+"/installers user|agent - zvoliť, kto prechádza inštalátormi\n"
 "/skills - vypísať zručnosti\n"
 "/commands - vypísať vlastné príkazy\n"
 "/agents - vypísať podagentov\n"
@@ -2585,6 +2594,127 @@ msgstr ""
 "v zásuvke .agents/skills projektu len v danom projekte. Zručnosti, ktoré "
 "agent vytvorí alebo zmení, sa tu zobrazia okamžite. Vstavané zručnosti "
 "nemožno upravovať ani vymazať."
+
+#: src/AgentPage.c
+msgctxt "STRING_AGENT_INSTALL_BUTTON (487//)"
+msgid "Downloads and installing..."
+msgstr "Sťahovanie a inštalácia..."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_WINDOW_TITLE (488//)"
+msgid "Downloads and installing"
+msgstr "Sťahovanie a inštalácia"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER (489//)"
+msgid "Download drawer"
+msgstr "Zásuvka pre stiahnuté súbory"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_DOWNLOAD_DRAWER (490//)"
+msgid "Select the drawer for downloads"
+msgstr "Vyberte zásuvku pre stiahnuté súbory"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_DOWNLOAD_DRAWER_HELP (491//)"
+msgid ""
+"Where the agent saves the files it downloads. Leave this empty to use the "
+"project drawer, or RAM: when no project is active."
+msgstr ""
+"Kam agent ukladá stiahnuté súbory. Nechajte prázdne, ak chcete použiť "
+"zásuvku projektu, alebo RAM:, keď nie je aktívny žiadny projekt."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER (492//)"
+msgid "Programs drawer"
+msgstr "Zásuvka pre programy"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_SELECT_INSTALL_DRAWER (493//)"
+msgid "Select the drawer for programs"
+msgstr "Vyberte zásuvku pre programy"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALL_DRAWER_HELP (494//)"
+msgid ""
+"Where the agent installs programs, each in a drawer of its own. Command-line "
+"tools that must be in the command path go to C: instead. Leave this empty to "
+"use the place each installer suggests."
+msgstr ""
+"Kam agent inštaluje programy, každý do vlastnej zásuvky. Nástroje "
+"príkazového riadka, ktoré musia byť v ceste príkazov, idú namiesto toho do "
+"C:. Nechajte prázdne, ak chcete použiť umiestnenie, ktoré navrhne daný "
+"inštalátor."
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS (495//)"
+msgid "Installers"
+msgstr "Inštalátory"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_USER (496//)"
+msgid "I go through them myself"
+msgstr "Prechádzam nimi sám"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_AGENT (497//)"
+msgid "The agent goes through them"
+msgstr "Prechádza nimi agent"
+
+#: src/AgentInstallWindow.c
+msgctxt "STRING_AGENT_INSTALLERS_HELP (498//)"
+msgid ""
+"A package that comes with an installer is always installed with it. The "
+"agent either opens the installer and waits while you go through it, or goes "
+"through it itself with the mouse and keyboard."
+msgstr ""
+"Balík dodávaný s inštalátorom sa vždy inštaluje ním. Agent buď otvorí "
+"inštalátor a počká, kým ním prejdete, alebo ním prejde sám pomocou myši a "
+"klávesnice."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_TITLE (499//)"
+msgid "Installer"
+msgstr "Inštalátor"
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPENED (500//)"
+msgid ""
+"The agent has opened the installer %s.\n"
+"Go through it in its window."
+msgstr ""
+"Agent otvoril inštalátor %s.\n"
+"Prejdite ním v jeho okne."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_OPEN_IT (501//)"
+msgid ""
+"The agent wants to install a package with its installer, %s.\n"
+"Workbench could not open it, so please double-click its icon and go through "
+"it."
+msgstr ""
+"Agent chce nainštalovať balík pomocou jeho inštalátora, %s.\n"
+"Workbench ho nemohol otvoriť, preto dvakrát kliknite na jeho ikonu a "
+"prejdite ním."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_DRAWER (502//)"
+msgid ""
+"When it asks where to install, your programs drawer is %s (C: for command-"
+"line tools)."
+msgstr ""
+"Keď sa opýta, kam inštalovať, vaša zásuvka pre programy je %s (C: pre "
+"nástroje príkazového riadka)."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_WHEN_DONE (503//)"
+msgid "Choose Finished once the installer has closed."
+msgstr "Keď sa inštalátor zavrie, zvoľte Hotovo."
+
+#: src/agent.c
+msgctxt "STRING_AGENT_INSTALLER_BUTTONS (504//)"
+msgid "*_Finished|_Not installed"
+msgstr "*_Hotovo|_Nenainštalované"
 
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."
