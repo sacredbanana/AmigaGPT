@@ -41,7 +41,7 @@ AmigaGPT is a versatile multi-provider AI client for AmigaOS 3.x, AmigaOS 4.1 an
 @{b}@{u}Features@{uu}@{ub}
 
 - @{b}State-of-the-art language models@{ub}
-Chat with OpenAI (GPT-5, GPT-4, o1, o3, o4 and more), Google Gemini, xAI Grok, Anthropic Claude, or a custom OpenAI-compatible server such as LM Studio or Ollama. See @{"Chat Provider Settings" link chatprofiles}.
+Chat with OpenAI (GPT-5, GPT-4, o1, o3, o4 and more), Google Gemini, xAI Grok, Anthropic Claude, or a custom OpenAI-compatible server such as LM Studio or Ollama. See @{"Chat settings" link chatprofiles}.
 
 - @{b}AI image generation@{ub}
 Create images with OpenAI (GPT-Image-1, DALL-E 3, DALL-E 2), Google Gemini or xAI Grok, view them in the app at any scale and save copies wherever you like. See @{"Generating images" link images}.
@@ -234,7 +234,7 @@ Insert your Workbench 1.x disk and copy @{i}df0:devs/narrator.device@{ui} to @{i
 
 You also need @{"translator.library v42 or higher" link translator}.
 
-Once it is in place, choose the "Workbench 1.x v34" speech system in @{"Speech Provider Settings" link speechprofiles}.
+Once it is in place, choose the "Workbench 1.x v34" speech system in @{"Speech settings" link speechprofiles}.
 @endnode
 
 @node narrator37 "Installing narrator.device v37"
@@ -248,7 +248,7 @@ Insert your Workbench 2.0.x disk and copy @{i}df0:devs/narrator.device@{ui} to @
 
 You also need @{"translator.library v42 or higher" link translator}.
 
-Once it is in place, choose the "Workbench 2.0 v37" speech system in @{"Speech Provider Settings" link speechprofiles}.
+Once it is in place, choose the "Workbench 2.0 v37" speech system in @{"Speech settings" link speechprofiles}.
 @endnode
 
 @node flite "Installing flite.device"
@@ -259,7 +259,7 @@ Offline speech on AmigaOS 4.1 is provided by Flite Device, a port of the Festiva
 - Download Flite Device from @{u}http://aminet.net/package/mus/misc/flite_device@{uu}
 - Extract the archive and run the installer
 
-Once it is installed, choose the "Flite" speech system in @{"Speech Provider Settings" link speechprofiles} and pick one of the five Flite voices: kal, kal16, awb, rms or slt.
+Once it is installed, choose the "Flite" speech system in @{"Speech settings" link speechprofiles} and pick one of the five Flite voices: kal, kal16, awb, rms or slt.
 @endnode
 
 @node launching "Launching AmigaGPT"
@@ -311,6 +311,7 @@ Press the @{b}Help@{ub} key in any AmigaGPT window to open this guide at the top
   @{"Editing text                             " link editmenu}
   @{"Choosing a screen                        " link screen}
   @{"Changing the appearance                  " link appearance}
+  @{"The Settings window                      " link settings}
   @{"Using a proxy server                     " link proxy}
   @{"Providers, Profiles and Models           " link providers}
   @{"ARexx integration                        " link arexx}
@@ -371,7 +372,7 @@ A status bar along the bottom of the window shows what AmigaGPT is doing - "Read
 
 Before you can chat you must tell AmigaGPT which provider to use and give it a key for that provider.
 
-- Open @{b}Chat Provider Settings...@{ub} from the @{b}Chat@{ub} menu
+- Choose @{b}Settings...@{ub} from the @{b}Project@{ub} menu and go to the @{b}Chat@{ub} tab
 - Select the provider in the @{b}Profiles@{ub} list on the left
 - Type or paste your key into the @{b}API key@{ub} field
 - Press @{b}OK@{ub}
@@ -385,7 +386,7 @@ Where to get a key:
 
 Keys are stored per profile and per subsystem, so the key you use for chat, the key you use for image generation and the key you use for speech can all be different. A locally hosted server such as LM Studio usually needs no key at all; leave the field empty and set @{b}Authorization@{ub} to @{b}None@{ub}.
 
-The image and speech subsystems have their own settings windows: @{"Image Provider Settings" link imageprofiles} and @{"Speech Provider Settings" link speechprofiles}.
+The image and speech subsystems have their own tabs in the same window: @{"Image settings" link imageprofiles} and @{"Speech settings" link speechprofiles}.
 
 Your keys are written to @{i}AMIGAGPT:config.json@{ui} in plain text. @{fg shine}Anyone who can read that file can read your keys.@{fg text}
 @endnode
@@ -407,7 +408,7 @@ Select text in a conversation with the mouse to copy it to the clipboard. With t
 
 @{b}@{u}Choosing the model@{uu}@{ub}
 
-Open @{b}Chat Provider Settings...@{ub} from the @{b}Chat@{ub} menu to choose the provider and the model, and to turn @{b}Web Search@{ub}, @{b}Shell Tool@{ub}, @{b}Code Interpreter@{ub} and @{b}Streaming@{ub} on or off. See @{"Chat Provider Settings" link chatprofiles}.
+Open the @{b}Chat@{ub} tab of the @{"Settings window" link settings} to choose the provider and the model, and to turn @{b}Web Search@{ub}, @{b}Shell Tool@{ub}, @{b}Code Interpreter@{ub} and @{b}Streaming@{ub} on or off. See @{"Chat settings" link chatprofiles}.
 
 @{b}@{u}The system prompt@{uu}@{ub}
 
@@ -514,7 +515,7 @@ The daemon keeps its own separate history. See @{"The AmigaGPTD daemon" link dae
 
 Switch to @{b}Image@{ub} with the tab at the top left of the window.
 
-- Open @{b}Image Provider Settings...@{ub} from the @{b}Image@{ub} menu to choose the provider, the model, the image size and the file format
+- Open the @{b}Image@{ub} tab of the @{"Settings window" link settings} to choose the provider, the model, the image size and the file format
 - Type a description of the picture you want into the prompt field
 - Press @{b}Create Image@{ub}
 
@@ -542,7 +543,7 @@ Image generation is supported by OpenAI, Google Gemini and xAI Grok, and by cust
 
 The available sizes are 256x256, 512x512, 1024x1024, 1792x1024, 1024x1792, 1536x1024, 1024x1536 and auto. Which of them a model accepts depends on the model, and some providers ignore the size altogether. The format can be PNG or JPEG.
 
-See @{"Image Provider Settings" link imageprofiles}.
+See @{"Image settings" link imageprofiles}.
 @endnode
 
 @node shelltool "Shell Tool"
@@ -552,7 +553,7 @@ The Shell Tool lets the AI run AmigaDOS commands on your Amiga. It can list file
 
 @{b}@{u}Enabling it@{uu}@{ub}
 
-Open @{b}Chat Provider Settings...@{ub} from the @{b}Chat@{ub} menu and turn on @{b}Shell Tool@{ub} for the profile you are using. The setting is remembered per profile.
+Open the @{b}Chat@{ub} tab of the @{"Settings window" link settings} and turn on @{b}Shell Tool@{ub} for the profile you are using. The setting is remembered per profile.
 
 @{b}@{u}Example prompts@{uu}@{ub}
 
@@ -595,7 +596,7 @@ The Code Interpreter lets the AI write and run Python in a sandbox hosted by the
 
 @{b}@{u}Enabling it@{uu}@{ub}
 
-Open @{b}Chat Provider Settings...@{ub} from the @{b}Chat@{ub} menu and turn on @{b}Code Interpreter@{ub} for the selected profile.
+Open the @{b}Chat@{ub} tab of the @{"Settings window" link settings} and turn on @{b}Code Interpreter@{ub} for the selected profile.
 
 The option is offered for OpenAI, Google Gemini, xAI Grok and Anthropic Claude. For a custom profile it appears when the API endpoint is responses, messages or Gemini generateContent, and is hidden for chat/completions servers, which have no hosted interpreter. A custom profile whose host or endpoint URL contains "amikit" is treated as the AmiKit OpenAI proxy, so attachments, zip archives and the hosted interpreter work the same way as on OpenAI.
 
@@ -619,7 +620,7 @@ Web search lets the model look up current information before it answers, instead
 
 @{b}@{u}Enabling it@{uu}@{ub}
 
-Open @{b}Chat Provider Settings...@{ub} from the @{b}Chat@{ub} menu and turn on @{b}Web Search@{ub} for the profile you are using. The setting is remembered per profile.
+Open the @{b}Chat@{ub} tab of the @{"Settings window" link settings} and turn on @{b}Web Search@{ub} for the profile you are using. The setting is remembered per profile.
 
 @{b}@{u}From ARexx@{uu}@{ub}
 
@@ -685,7 +686,7 @@ On a real Amiga, or without Host-Tools, the tool is not offered. Host-Tools is a
 
 @{b}@{u}Downloads and installing@{uu}@{ub}
 
-@{b}Downloads and installing...@{ub} opens a window with three settings:
+The @{b}Downloads and installing@{ub} box on the @{b}Agent@{ub} tab of the @{"Settings window" link settings} has three settings:
 
   @{b}Download drawer@{ub}   where the agent saves what it downloads. Empty means the project drawer, or RAM: with no project.
   @{b}Programs drawer@{ub}   where it installs programs, each in a drawer of its own. Command-line tools that must be in the command path go to @{i}C:@{ui} instead. Empty means wherever each installer suggests.
@@ -714,11 +715,11 @@ A project is a drawer. @{b}New project@{ub} adds one and the list on the left sw
 
 @{b}@{u}Model and effort@{uu}@{ub}
 
-The agent uses the chat model of the active chat provider unless you type another model name into @{b}Model@{ub}. @{b}Effort@{ub} asks the model for low, medium or high reasoning effort. Default leaves the choice to the provider. Not every model accepts an effort setting. When the provider refuses it, the agent asks again without it.
+The agent uses the chat model of the active chat provider unless you type another model name into @{b}Model@{ub} on the @{b}Agent@{ub} tab of the @{"Settings window" link settings}. @{b}Effort@{ub} asks the model for low, medium or high reasoning effort. Default leaves the choice to the provider. Not every model accepts an effort setting. When the provider refuses it, the agent asks again without it.
 
 @{b}@{u}Instructions@{uu}@{ub}
 
-@{b}Instructions...@{ub} opens the @{i}AGENTS.md@{ui} file of the active project, or the global one when no project is active. Whatever you write there is given to the agent at the start of every task: what the project is, how to build it, rules to follow. The global file applies to every project. The @{i}/init@{ui} command has the agent write one for you.
+@{b}Instructions...@{ub}, on the @{b}Agent@{ub} tab of the @{"Settings window" link settings}, opens the @{i}AGENTS.md@{ui} file of the active project, or the global one when no project is active. Whatever you write there is given to the agent at the start of every task: what the project is, how to build it, rules to follow. The global file applies to every project. The @{i}/init@{ui} command has the agent write one for you.
 
 The agent also reads a @{i}CLAUDE.md@{ui} file next to @{i}AGENTS.md@{ui}, so projects set up for other agents work as they are. A line holding only @{i}@file@{ui} brings in that file. When the agent works with a file in a drawer below the project, it also reads the @{i}AGENTS.md@{ui} and @{i}CLAUDE.md@{ui} files of every drawer on the way there, and follows them for work in those drawers. Outside a project it reads those of every drawer from the root of the volume down.
 
@@ -728,7 +729,7 @@ The agent keeps these files up to date for the agents that come after it: when y
 
 A skill is a drawer holding a @{i}SKILL.md@{ui} file: a short header with a name and a description, followed by instructions for one kind of task. The agent sees the names and descriptions and loads a skill when a task calls for it. Skills written for other agents in the Agent Skills layout can be used as they are.
 
-@{b}Skills...@{ub} opens the Skills window, which lists the skills the active project can use and where each comes from: built in, all projects (@{i}AMIGAGPT:agent/skills/@{ui}) or this project (its @{i}.agents/skills/@{ui} drawer).
+@{b}Skills...@{ub}, on the same tab, opens the Skills window, which lists the skills the active project can use and where each comes from: built in, all projects (@{i}AMIGAGPT:agent/skills/@{ui}) or this project (its @{i}.agents/skills/@{ui} drawer).
 
   @{b}Import...@{ub}   copy a skill drawer into @{i}AMIGAGPT:agent/skills/@{ui}
   @{b}Edit...@{ub}     open the skill's @{i}SKILL.md@{ui} in the editor (or double-click it)
@@ -766,7 +767,7 @@ The agent can hand a self-contained side task to a subagent, which works with a 
 
 @{b}@{u}MCP servers@{uu}@{ub}
 
-@{b}MCP servers...@{ub} opens @{i}mcp.json@{ui}, where remote Model Context Protocol servers are listed:
+@{b}MCP servers...@{ub}, on the same tab, opens @{i}mcp.json@{ui}, where remote Model Context Protocol servers are listed:
 
   {
     "mcpServers": {
@@ -855,12 +856,30 @@ You can also paste emoji and other characters into the Chat and Agent prompts, a
 All of these settings are saved and restored automatically.
 @endnode
 
+@node settings "The Settings window"
+@{b}@{fg shine}The Settings window@{fg text}@{ub}
+
+Choose @{b}Settings...@{ub} from the @{b}Project@{ub} menu. All of AmigaGPT's settings are in this one window, on five tabs:
+
+  @{"Chat      " link chatprofiles}   chat profiles: provider, model, key and tools
+  @{"Image     " link imageprofiles}   image profiles: provider, model, key, size and format
+  @{"Speech    " link speechprofiles}   reading replies aloud, speech profiles and voices
+  @{"Connection" link proxy}   the proxy server
+  @{"Agent     " link agent}   the agent's model and effort, downloads and installers, its instructions, MCP servers and skills
+
+@{b}OK@{ub} saves every tab and closes the window. If a field on one tab is not valid, the window switches to that tab and stays open so you can correct it. @{b}Cancel@{ub}, or the close gadget, throws away the changes on every tab.
+
+Choosing @{b}Settings...@{ub} again while the window is open brings it to the front. It opens on the tab that was showing when it was last closed.
+
+The @{b}Enabled@{ub} item in the @{b}Speech@{ub} menu stays as a quick way to switch speech on and off. It is the same switch as @{b}Read chat replies aloud@{ub} on the Speech tab.
+
+The agent's @{b}Approval@{ub} gadget is not in this window: it stays on the @{b}Agent@{ub} tab of the main window, where it can be changed while the agent works. See @{"Agent mode" link agent}.
+@endnode
+
 @node proxy "Using a proxy server"
 @{b}@{fg shine}Using a proxy server@{fg text}@{ub}
 
-The @{b}Connection@{ub} menu has a @{b}Proxy@{ub} submenu with two items: @{b}Enabled@{ub}, which switches the proxy on and off, and @{b}Settings...@{ub}, which opens the proxy configuration window.
-
-The settings window asks for:
+The proxy is set on the @{b}Connection@{ub} tab of the @{"Settings window" link settings}. @{b}Connect through a proxy server@{ub} switches it on and off, and the fields below it hold:
 
 - @{b}Host@{ub} - the address of the proxy server
 - @{b}Port@{ub} - its port number, from 0 to 65535
@@ -882,17 +901,17 @@ AmigaGPT is not tied to a single AI company. Chat, image generation and speech e
 
 Every list starts with @{b}built-in@{ub} profiles that cannot be deleted, and you may add as many @{b}custom@{ub} profiles of your own as you like.
 
-  @{"Chat Provider Settings          " link chatprofiles}
-  @{"Image Provider Settings         " link imageprofiles}
-  @{"Speech Provider Settings        " link speechprofiles}
+  @{"Chat settings                   " link chatprofiles}
+  @{"Image settings                  " link imageprofiles}
+  @{"Speech settings                 " link speechprofiles}
   @{"Custom provider profiles        " link customprofiles}
   @{"Models                          " link models}
 @endnode
 
-@node chatprofiles "Chat Provider Settings"
-@{b}@{fg shine}Chat Provider Settings@{fg text}@{ub}
+@node chatprofiles "Chat settings"
+@{b}@{fg shine}Chat settings@{fg text}@{ub}
 
-Open @{b}Chat Provider Settings...@{ub} from the @{b}Chat@{ub} menu.
+Open the @{b}Chat@{ub} tab of the @{"Settings window" link settings}.
 
 @{b}@{u}The profile list@{uu}@{ub}
 
@@ -926,10 +945,10 @@ If you change something and then select a different profile without saving, Amig
 @{b}Test@{ub} sends a small request to the server using the settings currently on screen and reports @{b}PASS@{ub} or @{b}FAIL@{ub}, with the raw response available so you can see exactly what the server said. It is the quickest way to find a wrong key, a wrong endpoint or a server that is not running.
 @endnode
 
-@node imageprofiles "Image Provider Settings"
-@{b}@{fg shine}Image Provider Settings@{fg text}@{ub}
+@node imageprofiles "Image settings"
+@{b}@{fg shine}Image settings@{fg text}@{ub}
 
-Open @{b}Image Provider Settings...@{ub} from the @{b}Image@{ub} menu. The window works exactly like @{"Chat Provider Settings" link chatprofiles}, with the same profile list and the same New, Duplicate, Delete and Test buttons, but it carries the settings that matter for pictures.
+Open the @{b}Image@{ub} tab of the @{"Settings window" link settings}. It works exactly like the @{"Chat tab" link chatprofiles}, with the same profile list and the same New, Duplicate, Delete and Test buttons, but it carries the settings that matter for pictures.
 
 The built-in image providers are @{b}OpenAI@{ub}, @{b}Google Gemini@{ub} and @{b}xAI Grok@{ub}. Anthropic Claude does not generate images and so does not appear here.
 
@@ -949,7 +968,7 @@ Image profiles keep their own API keys, separate from the chat profiles, so you 
 
 A custom profile lets you point AmigaGPT at any server that speaks one of the supported API dialects - LM Studio or Ollama on a machine on your own network, a company gateway, a proxy in front of a provider, or a provider AmigaGPT does not know about.
 
-Press @{b}New@{ub} in @{"Chat Provider Settings" link chatprofiles}, @{"Image Provider Settings" link imageprofiles} or @{"Speech Provider Settings" link speechprofiles} and fill in the fields. Everything is editable for a custom profile, unlike a built-in one.
+Press @{b}New@{ub} in @{"Chat settings" link chatprofiles}, @{"Image settings" link imageprofiles} or @{"Speech settings" link speechprofiles} and fill in the fields. Everything is editable for a custom profile, unlike a built-in one.
 
 @{b}@{u}What to fill in@{uu}@{ub}
 
@@ -1018,21 +1037,23 @@ MorphOS has no offline speech system; use one of the cloud voices.
 
 @{b}@{u}Choosing and configuring one@{uu}@{ub}
 
-Everything to do with speech now lives in one window: @{b}Speech Provider Settings...@{ub} in the @{b}Speech@{ub} menu. See @{"Speech Provider Settings" link speechprofiles}.
+Everything to do with speech lives on the @{b}Speech@{ub} tab of the @{"Settings window" link settings}. The @{b}Enabled@{ub} item in the @{b}Speech@{ub} menu stays as a quick way to switch reading replies aloud on and off. See @{"Speech settings" link speechprofiles}.
 
 @{b}@{u}Speaking from ARexx@{uu}@{ub}
 
 The @{b}SPEAKTEXT@{ub} command speaks any text you give it, and can write the audio to a file instead of playing it. See @{"SPEAKTEXT" link arexxspeaktext}.
 @endnode
 
-@node speechprofiles "Speech Provider Settings"
-@{b}@{fg shine}Speech Provider Settings@{fg text}@{ub}
+@node speechprofiles "Speech settings"
+@{b}@{fg shine}Speech settings@{fg text}@{ub}
 
-Open @{b}Speech Provider Settings...@{ub} from the @{b}Speech@{ub} menu. This is where the speech system is chosen and configured. In earlier versions of AmigaGPT this was done from the Speech menu itself.
+Open the @{b}Speech@{ub} tab of the @{"Settings window" link settings}. This is where the speech system is chosen and configured.
+
+@{b}Read chat replies aloud@{ub} at the top of the tab is the same switch as @{b}Enabled@{ub} in the @{b}Speech@{ub} menu.
 
 @{b}@{u}The profile list@{uu}@{ub}
 
-As with the chat and image windows, the @{b}Profiles@{ub} list holds the built-in speech systems for your operating system followed by any profiles of your own, and has @{b}New@{ub}, @{b}Duplicate@{ub} and @{b}Delete@{ub} beneath it. The profile selected when you press @{b}OK@{ub} is the one that will be used. Because each profile stores a complete set of settings, you can keep several voices ready and switch between them in a couple of clicks.
+As on the Chat and Image tabs, the @{b}Profiles@{ub} list holds the built-in speech systems for your operating system followed by any profiles of your own, and has @{b}New@{ub}, @{b}Duplicate@{ub} and @{b}Delete@{ub} beneath it. The profile selected when you press @{b}OK@{ub} is the one that will be used. Because each profile stores a complete set of settings, you can keep several voices ready and switch between them in a couple of clicks.
 
 @{b}@{u}Common settings@{uu}@{ub}
 
@@ -1498,6 +1519,7 @@ Use @{b}Import Script...@{ub} in the @{b}ARexx@{ub} menu to add your own scripts
 @{b}@{u}Project@{uu}@{ub}
 
   @{b}Print@{ub}                @{bg fill}@{fg filltext}Right-Amiga + P@{fg text}@{bg background}   @{"print the conversation" link printing}
+  @{b}Settings...@{ub}                            @{"chat, image, speech, connection, agent" link settings}
   @{b}About AmigaGPT...@{ub}                      version and credits
   @{b}About MUI...@{ub}                           the MUI version in use
   @{b}Quit@{ub}                 @{bg fill}@{fg filltext}Right-Amiga + Q@{fg text}@{bg background}   leave the program
@@ -1519,32 +1541,11 @@ These act on the text field that has the keyboard focus and are greyed out when 
 
 See @{"Changing the appearance" link appearance}.
 
-@{b}@{u}Connection@{uu}@{ub}
-
-  @{b}@{u}Proxy@{uu}@{ub}
-    @{b}Enabled@{ub}                              toggle
-    @{b}Settings...@{ub}                          host, port, encryption, auth
-
-See @{"Using a proxy server" link proxy}.
-
-@{b}@{u}Chat@{uu}@{ub}
-
-  @{b}Chat Provider Settings...@{ub}               provider, model, key, tools
-
-See @{"Chat Provider Settings" link chatprofiles}.
-
-@{b}@{u}Image@{uu}@{ub}
-
-  @{b}Image Provider Settings...@{ub}              provider, model, key, size, format
-
-See @{"Image Provider Settings" link imageprofiles}.
-
 @{b}@{u}Speech@{uu}@{ub}
 
-  @{b}Enabled@{ub}                                toggle
-  @{b}Speech Provider Settings...@{ub}             speech system, voice and options
+  @{b}Enabled@{ub}                                read chat replies aloud
 
-See @{"Speech Provider Settings" link speechprofiles}.
+The speech system and voice are chosen on the Speech tab of the @{"Settings window" link settings}. See @{"Speech settings" link speechprofiles}.
 
 @{b}@{u}ARexx@{uu}@{ub}
 
@@ -1650,10 +1651,10 @@ Your TCP/IP stack is not online, or the host and port in the profile are wrong, 
 Usually a provider account with no credit left, or a model your account is not entitled to use. Check your balance with the provider and try a smaller model.
 
 @{b}@{u}The reply appears all at once instead of streaming@{uu}@{ub}
-The server does not support streaming, or @{b}Streaming@{ub} is off for that profile. See @{"Chat Provider Settings" link chatprofiles}.
+The server does not support streaming, or @{b}Streaming@{ub} is off for that profile. See @{"Chat settings" link chatprofiles}.
 
 @{b}@{u}Speech does nothing, or reports a missing component@{uu}@{ub}
-Cloud voices need AHI. narrator.device v34 and v37 need both the device file and translator.library v42 or higher. Flite needs flite.device. See @{"Speech Provider Settings" link speechprofiles} and @{"Installation" link installation}.
+Cloud voices need AHI. narrator.device v34 and v37 need both the device file and translator.library v42 or higher. Flite needs flite.device. See @{"Speech settings" link speechprofiles} and @{"Installation" link installation}.
 
 @{b}@{u}Generated images do not display@{uu}@{ub}
 Install a PNG datatype, and MCC_Guigfx together with render.library and guigfx.library.

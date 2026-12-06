@@ -19,7 +19,6 @@
 #include "AmigaGPTConfig.h"
 #include "gui.h"
 #include "MainWindow.h"
-#include "AgentInstallWindow.h"
 #include "SkillManagerWindow.h"
 #include <mui/BestTextEditor_mcc.h>
 
@@ -42,12 +41,6 @@ static Object *agentAddProjectButton = NULL;
 static Object *agentRemoveProjectButton = NULL;
 static Object *agentDeleteSessionButton = NULL;
 static Object *agentApprovalCycle = NULL;
-static Object *agentEffortCycle = NULL;
-static Object *agentModelString = NULL;
-static Object *agentInstructionsButton = NULL;
-static Object *agentMcpButton = NULL;
-static Object *agentSkillsButton = NULL;
-static Object *agentInstallButton = NULL;
 static Object *agentNewSessionButton = NULL;
 static Object *agentControlsGroup = NULL;
 static Object *agentOutput = NULL;
@@ -65,7 +58,6 @@ static ULONG agentTranscriptLength = 0;
 static UBYTE agentEditorPath[AGENT_PATH_LENGTH];
 static BOOL agentUpdatingSessionTree = FALSE;
 static STRPTR agentApprovalLabels[AGENT_APPROVAL_COUNT + 1] = {NULL};
-static STRPTR agentEffortLabels[AGENT_EFFORT_COUNT + 1] = {NULL};
 
 /* The transcript follows new output, so show its end */
 static void showTranscript(void) {
@@ -496,27 +488,6 @@ HOOKPROTONHNONP(AgentApprovalChangedFunc, void) {
 }
 MakeHook(AgentApprovalChangedHook, AgentApprovalChangedFunc);
 
-HOOKPROTONHNONP(AgentEffortChangedFunc, void) {
-    LONG active = 0;
-    get(agentEffortCycle, MUIA_Cycle_Active, &active);
-    agentSetEffort((AgentEffort)active);
-}
-MakeHook(AgentEffortChangedHook, AgentEffortChangedFunc);
-
-static void saveModelString(void) {
-    STRPTR model = NULL;
-    if (agentModelString == NULL)
-        return;
-    get(agentModelString, MUIA_String_Contents, &model);
-    if (model == NULL)
-        model = (STRPTR) "";
-    if (strcmp(model, agentGetModel()) != 0)
-        agentSetModel(model);
-}
-
-HOOKPROTONHNONP(AgentModelChangedFunc, void) { saveModelString(); }
-MakeHook(AgentModelChangedHook, AgentModelChangedFunc);
-
 HOOKPROTONHNONP(AgentNewSessionFunc, void) {
     agentNewSession();
     showSessionTranscript();
@@ -539,19 +510,19 @@ void agentPageOpenEditor(CONST_STRPTR path) {
     set(agentEditorWindow, MUIA_Window_Open, TRUE);
 }
 
-HOOKPROTONHNONP(AgentEditInstructionsFunc, void) {
+void agentPageEditInstructions(void) {
     UBYTE path[AGENT_PATH_LENGTH];
     agentInstructionsPath(path, sizeof(path));
     agentPageOpenEditor(path);
 }
-MakeHook(AgentEditInstructionsHook, AgentEditInstructionsFunc);
 
-HOOKPROTONHNONP(AgentEditMcpFunc, void) {
+void agentPageEditMcp(void) {
     UBYTE path[AGENT_PATH_LENGTH];
     agentMcpConfigPath(path, sizeof(path));
     agentPageOpenEditor(path);
 }
-MakeHook(AgentEditMcpHook, AgentEditMcpFunc);
+
+BOOL agentPageCanEdit(void) { return agentEditorWindow != NULL; }
 
 HOOKPROTONHNONP(AgentEditorSaveFunc, void) {
     STRPTR text;
@@ -569,11 +540,6 @@ HOOKPROTONHNONP(AgentEditorSaveFunc, void) {
 }
 MakeHook(AgentEditorSaveHook, AgentEditorSaveFunc);
 
-HOOKPROTONHNONP(AgentSkillsFunc, void) { openSkillManagerWindow(); }
-MakeHook(AgentSkillsHook, AgentSkillsFunc);
-
-HOOKPROTONHNONP(AgentInstallFunc, void) { openAgentInstallWindow(); }
-MakeHook(AgentInstallHook, AgentInstallFunc);
 
 HOOKPROTONHNONP(AgentSendDeferredFunc, void) {
     struct ChatRequestSettings chatSettings;
@@ -613,8 +579,6 @@ HOOKPROTONHNONP(AgentSendDeferredFunc, void) {
         return;
     }
 
-    saveModelString();
-    commitAgentInstallWindow();
     serial = agentSessionSerial();
     turnStart = agentTranscriptLength;
     {
@@ -663,8 +627,6 @@ HOOKPROTONHNONP(AgentSendDeferredFunc, void) {
     /* A command may have changed what the controls show */
     refreshSessionTree();
     set(agentApprovalCycle, MUIA_Cycle_Active, (LONG)agentGetApprovalMode());
-    set(agentEffortCycle, MUIA_Cycle_Active, (LONG)agentGetEffort());
-    set(agentModelString, MUIA_String_Contents, agentGetModel());
     if (mainWindowObject != NULL)
         set(mainWindowObject, MUIA_Window_ActiveObject, agentInputEditor);
 }
@@ -755,11 +717,6 @@ Object *createAgentPage(void) {
     agentApprovalLabels[AGENT_APPROVAL_FULL_AUTO] =
         STRING_AGENT_APPROVAL_FULL_AUTO;
     agentApprovalLabels[AGENT_APPROVAL_COUNT] = NULL;
-    agentEffortLabels[AGENT_EFFORT_DEFAULT] = STRING_AGENT_EFFORT_DEFAULT;
-    agentEffortLabels[AGENT_EFFORT_LOW] = STRING_AGENT_EFFORT_LOW;
-    agentEffortLabels[AGENT_EFFORT_MEDIUM] = STRING_AGENT_EFFORT_MEDIUM;
-    agentEffortLabels[AGENT_EFFORT_HIGH] = STRING_AGENT_EFFORT_HIGH;
-    agentEffortLabels[AGENT_EFFORT_COUNT] = NULL;
 
     if (agentTranscript == NULL) {
         agentTranscript = AllocVec(AGENT_TRANSCRIPT_INITIAL_CAPACITY,
@@ -819,42 +776,6 @@ Object *createAgentPage(void) {
                     MUIA_Cycle_Active, (LONG)agentGetApprovalMode(),
                 End,
             End,
-            Child, VGroup,
-                MUIA_Frame, MUIV_Frame_Group,
-                MUIA_FrameTitle, STRING_AGENT_EFFORT,
-                Child, agentEffortCycle = CycleObject,
-                    MUIA_CycleChain, TRUE,
-                    MUIA_Cycle_Entries, agentEffortLabels,
-                    MUIA_Cycle_Active, (LONG)agentGetEffort(),
-                End,
-            End,
-            Child, VGroup,
-                MUIA_Frame, MUIV_Frame_Group,
-                MUIA_FrameTitle, STRING_AGENT_MODEL,
-                Child, agentModelString = StringObject,
-                    MUIA_Frame, MUIV_Frame_String,
-                    MUIA_CycleChain, TRUE,
-                    MUIA_String_Contents, agentGetModel(),
-                    MUIA_String_MaxLen, 128,
-                    MUIA_ShortHelp, STRING_AGENT_MODEL_HELP,
-                End,
-            End,
-            Child, agentInstructionsButton = MUI_MakeObject(MUIO_Button, STRING_AGENT_INSTRUCTIONS,
-                MUIA_CycleChain, TRUE,
-                MUIA_InputMode, MUIV_InputMode_RelVerify,
-            TAG_DONE),
-            Child, agentMcpButton = MUI_MakeObject(MUIO_Button, STRING_AGENT_MCP_SERVERS,
-                MUIA_CycleChain, TRUE,
-                MUIA_InputMode, MUIV_InputMode_RelVerify,
-            TAG_DONE),
-            Child, agentSkillsButton = MUI_MakeObject(MUIO_Button, STRING_AGENT_SKILLS,
-                MUIA_CycleChain, TRUE,
-                MUIA_InputMode, MUIV_InputMode_RelVerify,
-            TAG_DONE),
-            Child, agentInstallButton = MUI_MakeObject(MUIO_Button, STRING_AGENT_INSTALL_BUTTON,
-                MUIA_CycleChain, TRUE,
-                MUIA_InputMode, MUIV_InputMode_RelVerify,
-            TAG_DONE),
         End,
         Child, VGroup,
             Child, HGroup, MUIA_VertWeight, 60,
@@ -880,7 +801,6 @@ void addAgentPageActions(void) {
         return;
     createAgentEditorWindow();
     createSkillManagerWindow();
-    createAgentInstallWindow();
     agentSetRequesterWindow(mainWindowObject);
     /* Shown instead of the program's windows while the agent operates the
      * desktop */
@@ -900,28 +820,10 @@ void addAgentPageActions(void) {
     DoMethod(agentApprovalCycle, MUIM_Notify, MUIA_Cycle_Active,
              MUIV_EveryTime, agentApprovalCycle, 2, MUIM_CallHook,
              &AgentApprovalChangedHook);
-    DoMethod(agentEffortCycle, MUIM_Notify, MUIA_Cycle_Active, MUIV_EveryTime,
-             agentEffortCycle, 2, MUIM_CallHook, &AgentEffortChangedHook);
-    DoMethod(agentModelString, MUIM_Notify, MUIA_String_Acknowledge,
-             MUIV_EveryTime, agentModelString, 2, MUIM_CallHook,
-             &AgentModelChangedHook);
-    DoMethod(agentInstructionsButton, MUIM_Notify, MUIA_Pressed, FALSE,
-             agentInstructionsButton, 2, MUIM_CallHook,
-             &AgentEditInstructionsHook);
-    DoMethod(agentMcpButton, MUIM_Notify, MUIA_Pressed, FALSE, agentMcpButton,
-             2, MUIM_CallHook, &AgentEditMcpHook);
-    DoMethod(agentSkillsButton, MUIM_Notify, MUIA_Pressed, FALSE,
-             agentSkillsButton, 2, MUIM_CallHook, &AgentSkillsHook);
-    DoMethod(agentInstallButton, MUIM_Notify, MUIA_Pressed, FALSE,
-             agentInstallButton, 2, MUIM_CallHook, &AgentInstallHook);
     DoMethod(agentNewSessionButton, MUIM_Notify, MUIA_Pressed, FALSE,
              agentNewSessionButton, 2, MUIM_CallHook, &AgentNewSessionHook);
     DoMethod(agentSendButton, MUIM_Notify, MUIA_Pressed, FALSE,
              agentSendButton, 2, MUIM_CallHook, &AgentSendButtonClickedHook);
-    if (isAROS) {
-        set(agentInstructionsButton, MUIA_Disabled, TRUE);
-        set(agentMcpButton, MUIA_Disabled, TRUE);
-    }
 }
 
 void agentPageWindowOpened(void) {

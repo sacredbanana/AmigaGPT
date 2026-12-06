@@ -17,7 +17,6 @@
 #include "gui.h"
 #include "MainWindow.h"
 #include "menu.h"
-#include "ProxySettingsRequesterWindow.h"
 #include "shellpath.h"
 #include "version.h"
 
@@ -295,6 +294,15 @@ void createMenu() {
                 MUIA_UserData, MENU_ITEM_NULL,
             End,
             MUIA_Family_Child, MenuitemObject,
+                MUIA_Menuitem_Title, STRING_MENU_SETTINGS,
+                MUIA_UserData, MENU_ITEM_PROJECT_SETTINGS,
+                MUIA_Menuitem_CopyStrings, FALSE,
+            End,
+            MUIA_Family_Child, MenuitemObject,
+                MUIA_Menuitem_Title, NM_BARLABEL,
+                MUIA_UserData, MENU_ITEM_NULL,
+            End,
+            MUIA_Family_Child, MenuitemObject,
                 MUIA_Menuitem_Title, STRING_MENU_ABOUT_AMIGAGPT,
                 MUIA_UserData, MENU_ITEM_PROJECT_ABOUT_AMIGAGPT,
                 MUIA_Menuitem_CopyStrings, FALSE,
@@ -368,50 +376,6 @@ void createMenu() {
             End,
         End,
 
-        /* Connection Menu */
-        MUIA_Family_Child, MenuObject,
-            MUIA_Menu_Title, STRING_MENU_CONNECTION,
-            MUIA_Menu_CopyStrings, FALSE,
-            MUIA_Family_Child, MenuitemObject,
-                MUIA_Menuitem_Title, STRING_MENU_PROXY,
-                MUIA_Menuitem_CopyStrings, FALSE,
-                MUIA_Family_Child, MenuitemObject,
-                    MUIA_Menuitem_Title, STRING_MENU_ENABLED,
-                    MUIA_UserData, MENU_ITEM_CONNECTION_PROXY_ENABLED,
-                    MUIA_Menuitem_Toggle, TRUE,
-                    MUIA_Menuitem_Checkit, TRUE,
-                    MUIA_Menuitem_CopyStrings, FALSE,
-                End,
-                MUIA_Family_Child, MenuitemObject,
-                    MUIA_Menuitem_Title, STRING_MENU_SETTINGS,
-                    MUIA_UserData, MENU_ITEM_CONNECTION_PROXY_SETTINGS,
-                    MUIA_Menuitem_CopyStrings, FALSE,
-                End,
-            End,
-        End,
-
-        /* Chat Menu */
-        MUIA_Family_Child, MenuObject,
-            MUIA_Menu_Title, STRING_MENU_CHAT,
-            MUIA_Menu_CopyStrings, FALSE,
-            MUIA_Family_Child, MenuitemObject,
-                MUIA_Menuitem_Title, STRING_CHAT_PROVIDER_SETTINGS,
-                MUIA_UserData, MENU_ITEM_CHAT_PROVIDER_SETTINGS,
-                MUIA_Menuitem_CopyStrings, FALSE,
-            End,
-        End,
-
-        /* Image Menu */
-        MUIA_Family_Child, MenuObject,
-            MUIA_Menu_Title, STRING_MENU_IMAGE,
-            MUIA_Menu_CopyStrings, FALSE,
-            MUIA_Family_Child, MenuitemObject,
-                MUIA_Menuitem_Title, STRING_IMAGE_PROVIDER_SETTINGS,
-                MUIA_UserData, MENU_ITEM_IMAGE_PROVIDER_SETTINGS,
-                MUIA_Menuitem_CopyStrings, FALSE,
-            End,
-        End,
-
         /* Speech Menu */
         MUIA_Family_Child, MenuObject,
             MUIA_Menu_Title, STRING_MENU_SPEECH,
@@ -421,15 +385,6 @@ void createMenu() {
                 MUIA_UserData, MENU_ITEM_SPEECH_ENABLED,
                 MUIA_Menuitem_Checkit, TRUE,
                 MUIA_Menuitem_Toggle, TRUE,
-                MUIA_Menuitem_CopyStrings, FALSE,
-            End,
-            MUIA_Family_Child, MenuitemObject,
-                MUIA_Menuitem_Title, NM_BARLABEL,
-                MUIA_UserData, MENU_ITEM_NULL,
-            End,
-            MUIA_Family_Child, MenuitemObject,
-                MUIA_Menuitem_Title, STRING_SPEECH_PROVIDER_SETTINGS,
-                MUIA_UserData, MENU_ITEM_SPEECH_PROVIDER_SETTINGS,
                 MUIA_Menuitem_CopyStrings, FALSE,
             End,
         End,
@@ -484,6 +439,12 @@ void addMenuActions() {
     DoMethod(printMenuItem, MUIM_Notify, MUIA_Menuitem_Trigger, MUIV_EveryTime,
              MUIV_Notify_Application, 2, MUIM_Application_ReturnID,
              APP_ID_PRINT);
+
+    Object settingsMenuItem =
+        (Object)DoMethod(menuStrip, MUIM_FindUData, MENU_ITEM_PROJECT_SETTINGS);
+    DoMethod(settingsMenuItem, MUIM_Notify, MUIA_Menuitem_Trigger,
+             MUIV_EveryTime, MUIV_Notify_Application, 2,
+             MUIM_Application_ReturnID, APP_ID_SETTINGS);
 
     Object aboutAmigaGPTMenuItem =
         DoMethod(menuStrip, MUIM_FindUData, MENU_ITEM_PROJECT_ABOUT_AMIGAGPT);
@@ -572,45 +533,12 @@ void addMenuActions() {
              MUIV_EveryTime, MUIV_Notify_Application, 2, MUIM_CallHook,
              &ClearMuiSettingsHook);
 
-    Object proxyEnabledMenuItem = (Object)DoMethod(
-        menuStrip, MUIM_FindUData, MENU_ITEM_CONNECTION_PROXY_ENABLED);
-    set(proxyEnabledMenuItem, MUIA_Menuitem_Checked, configGetProxyEnabled());
-    DoMethod(proxyEnabledMenuItem, MUIM_Notify, MUIA_Menuitem_Checked,
-             MUIV_EveryTime, configObj, 3, MUIM_Set,
-             MUIA_AmigaGPTConfig_ProxyEnabled, MUIV_TriggerValue);
-
-    Object proxySettingsMenuItem = (Object)DoMethod(
-        menuStrip, MUIM_FindUData, MENU_ITEM_CONNECTION_PROXY_SETTINGS);
-    DoMethod(proxySettingsMenuItem, MUIM_Notify, MUIA_Menuitem_Trigger,
-             MUIV_EveryTime, proxySettingsRequesterWindowObject, 3, MUIM_Set,
-             MUIA_Window_Open, TRUE);
-
     Object speechEnabledMenuItem =
         (Object)DoMethod(menuStrip, MUIM_FindUData, MENU_ITEM_SPEECH_ENABLED);
     set(speechEnabledMenuItem, MUIA_Menuitem_Checked, configGetSpeechEnabled());
     DoMethod(speechEnabledMenuItem, MUIM_Notify, MUIA_Menuitem_Checked,
              MUIV_EveryTime, configObj, 3, MUIM_Set,
              MUIA_AmigaGPTConfig_SpeechEnabled, MUIV_TriggerValue);
-
-    Object speechProviderSettingsMenuItem = (Object)DoMethod(
-        menuStrip, MUIM_FindUData, MENU_ITEM_SPEECH_PROVIDER_SETTINGS);
-    DoMethod(speechProviderSettingsMenuItem, MUIM_Notify, MUIA_Menuitem_Trigger,
-             MUIV_EveryTime, MUIV_Notify_Application, 2,
-             MUIM_Application_ReturnID, APP_ID_SPEECH_PROVIDER_SETTINGS);
-
-    /* Chat menu actions */
-    Object chatProviderSettingsMenuItem = (Object)DoMethod(
-        menuStrip, MUIM_FindUData, MENU_ITEM_CHAT_PROVIDER_SETTINGS);
-    DoMethod(chatProviderSettingsMenuItem, MUIM_Notify, MUIA_Menuitem_Trigger,
-             MUIV_EveryTime, MUIV_Notify_Application, 2,
-             MUIM_Application_ReturnID, APP_ID_CHAT_PROVIDER_SETTINGS);
-
-    /* Image menu actions */
-    Object imageProviderSettingsMenuItem = (Object)DoMethod(
-        menuStrip, MUIM_FindUData, MENU_ITEM_IMAGE_PROVIDER_SETTINGS);
-    DoMethod(imageProviderSettingsMenuItem, MUIM_Notify, MUIA_Menuitem_Trigger,
-             MUIV_EveryTime, MUIV_Notify_Application, 2,
-             MUIM_Application_ReturnID, APP_ID_IMAGE_PROVIDER_SETTINGS);
 
     Object arexShellMenuItem = (Object)DoMethod(menuStrip, MUIM_FindUData,
                                                 MENU_ITEM_AREXX_AREXX_SHELL);

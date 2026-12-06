@@ -2709,6 +2709,36 @@ msgctxt "STRING_AGENT_INSTALLER_BUTTONS (504//)"
 msgid "*_Finished|_Not installed"
 msgstr "*_Ferdig|_Ikke installert"
 
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_WINDOW_TITLE (505//)"
+msgid "AmigaGPT Settings"
+msgstr "AmigaGPT-innstillinger"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_SPEECH_ENABLED (506//)"
+msgid "Read chat replies aloud"
+msgstr "Les opp chatsvar"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_SPEECH_ENABLED_HELP (507//)"
+msgid "The same switch as Enabled in the Speech menu"
+msgstr "Samme bryter som Aktivert i menyen Tale"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_PROXY_ENABLED (508//)"
+msgid "Connect through a proxy server"
+msgstr "Koble til via en proxy-server"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_PROXY_ENABLED_HELP (509//)"
+msgid "Send every request through the proxy server set below"
+msgstr "Send alle forespørsler via proxy-serveren angitt nedenfor"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_ERROR_SETTINGS_WINDOW (510//)"
+msgid "Failed to create the settings window"
+msgstr "Kunne ikke opprette innstillingsvinduet"
+
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."
 #~ msgstr "Legg til prosjekt..."

@@ -55,6 +55,18 @@ void agentPageOpenEditor(CONST_STRPTR path);
 void agentPageSetBusy(BOOL busy);
 
 /**
+ * Open the agent's instructions (AGENTS.md) or its MCP server list in the
+ * editor window
+ **/
+void agentPageEditInstructions(void);
+void agentPageEditMcp(void);
+
+/**
+ * Whether the editor window exists (it does not on AROS)
+ **/
+BOOL agentPageCanEdit(void);
+
+/**
  * Free what the Agent tab holds
  **/
 void freeAgentPage(void);

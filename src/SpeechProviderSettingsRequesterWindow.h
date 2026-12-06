@@ -3,11 +3,24 @@
 
 #include <libraries/mui.h>
 
-extern Object *speechProviderSettingsRequesterWindowObject;
+/**
+ * Create the Speech page of the settings window
+ * @return the page group, or NULL on failure
+ **/
+Object *createSpeechSettingsPage(void);
 
-LONG createSpeechProviderSettingsRequesterWindow(void);
-void openSpeechProviderSettingsRequesterWindow(void);
+/**
+ * Fill the Speech page from the stored settings, throwing away unsaved
+ * changes
+ **/
+void loadSpeechSettingsPage(void);
+
+/**
+ * Store what the Speech page shows and restart speech with it
+ * @return FALSE, leaving the page as it is, if a field is not valid
+ **/
+BOOL commitSpeechSettingsPage(void);
+
 CONST_STRPTR speechLookupXAIVoiceName(CONST_STRPTR voiceId);
 
 #endif
-

@@ -2717,6 +2717,36 @@ msgctxt "STRING_AGENT_INSTALLER_BUTTONS (504//)"
 msgid "*_Finished|_Not installed"
 msgstr "*_Hotovo|_Nenainstalováno"
 
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_WINDOW_TITLE (505//)"
+msgid "AmigaGPT Settings"
+msgstr "Nastavení AmigaGPT"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_SPEECH_ENABLED (506//)"
+msgid "Read chat replies aloud"
+msgstr "Číst odpovědi chatu nahlas"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_SPEECH_ENABLED_HELP (507//)"
+msgid "The same switch as Enabled in the Speech menu"
+msgstr "Stejný přepínač jako Povoleno v nabídce Řeč"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_PROXY_ENABLED (508//)"
+msgid "Connect through a proxy server"
+msgstr "Připojit přes proxy server"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_PROXY_ENABLED_HELP (509//)"
+msgid "Send every request through the proxy server set below"
+msgstr "Posílat všechny požadavky přes proxy server nastavený níže"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_ERROR_SETTINGS_WINDOW (510//)"
+msgid "Failed to create the settings window"
+msgstr "Nelze vytvořit okno nastavení"
+
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."
 #~ msgstr "Přidat projekt..."

@@ -1,11 +1,6 @@
 #include "SpeechProviderSettingsRequesterWindow.h"
 
 #ifdef DAEMON
-Object *speechProviderSettingsRequesterWindowObject = NULL;
-
-LONG createSpeechProviderSettingsRequesterWindow(void) { return RETURN_OK; }
-
-void openSpeechProviderSettingsRequesterWindow(void) {}
 
 CONST_STRPTR speechLookupXAIVoiceName(CONST_STRPTR voiceId) {
     (void)voiceId;
@@ -38,6 +33,7 @@ CONST_STRPTR speechLookupXAIVoiceName(CONST_STRPTR voiceId) {
 #include "openai.h"
 #include <mui/BestTextEditor_mcc.h>
 #include "speech.h"
+#include "SettingsWindow.h"
 
 #ifndef MAKE_ID
 #define MAKE_ID(a, b, c, d)                                                    \
@@ -50,7 +46,8 @@ CONST_STRPTR speechLookupXAIVoiceName(CONST_STRPTR voiceId) {
 #define MUIA_Window_AutoAdjust TAG_IGNORE
 #endif
 
-Object *speechProviderSettingsRequesterWindowObject = NULL;
+/* The Speech page of the settings window */
+static Object *speechSettingsPage = NULL;
 
 static Object *speechProfileList = NULL;
 static Object *speechProfileNameString = NULL;
@@ -123,8 +120,6 @@ static Object *openAiGroup = NULL;
 static Object *elevenLabsGroup = NULL;
 static Object *xaiGroup = NULL;
 static Object *openVoxGroup = NULL;
-static Object *okButton = NULL;
-static Object *cancelButton = NULL;
 static Object *testButton = NULL;
 
 static struct json_object *speechProfilesJson = NULL;
@@ -216,8 +211,8 @@ static void updateGroupVisibilityForSystem(SpeechSystem sys,
                                            BOOL isCustomOrNew);
 
 static void beginRightPanelUpdate(void) {
-    if (speechProviderSettingsRequesterWindowObject != NULL)
-        set(speechProviderSettingsRequesterWindowObject, MUIA_Window_Sleep,
+    if (settingsWindowObject != NULL)
+        set(settingsWindowObject, MUIA_Window_Sleep,
             TRUE);
     if (rightVirtgroup != NULL)
         DoMethod(rightVirtgroup, MUIM_Group_InitChange);
@@ -226,8 +221,8 @@ static void beginRightPanelUpdate(void) {
 static void endRightPanelUpdate(void) {
     if (rightVirtgroup != NULL)
         DoMethod(rightVirtgroup, MUIM_Group_ExitChange);
-    if (speechProviderSettingsRequesterWindowObject != NULL)
-        set(speechProviderSettingsRequesterWindowObject, MUIA_Window_Sleep,
+    if (settingsWindowObject != NULL)
+        set(settingsWindowObject, MUIA_Window_Sleep,
             FALSE);
 }
 
@@ -1641,11 +1636,11 @@ HOOKPROTONHNONP(SpeechProviderSystemChangedFunc, void) {
      */
     LONG wasOpen = FALSE;
     LONG h = 0;
-    if (speechProviderSettingsRequesterWindowObject != NULL) {
-        get(speechProviderSettingsRequesterWindowObject, MUIA_Window_Open,
+    if (settingsWindowObject != NULL) {
+        get(settingsWindowObject, MUIA_Window_Open,
             &wasOpen);
         if (wasOpen)
-            get(speechProviderSettingsRequesterWindowObject, MUIA_Window_Height,
+            get(settingsWindowObject, MUIA_Window_Height,
                 &h);
     }
 
@@ -1677,9 +1672,9 @@ HOOKPROTONHNONP(SpeechProviderSystemChangedFunc, void) {
         updateRequirementWarningForSystem(sys, fliteWarningText);
     }
 
-    if (speechProviderSettingsRequesterWindowObject != NULL && wasOpen &&
+    if (settingsWindowObject != NULL && wasOpen &&
         h > 0) {
-        set(speechProviderSettingsRequesterWindowObject, MUIA_Window_Height, h);
+        set(settingsWindowObject, MUIA_Window_Height, h);
     }
 }
 MakeHook(SpeechProviderSystemChangedHook, SpeechProviderSystemChangedFunc);
@@ -2380,19 +2375,19 @@ HOOKPROTONHNONP(ProfileSelectedFunc, void) {
     /* Profile selection toggles group visibility; keep window height stable. */
     LONG wasOpen = FALSE;
     LONG h = 0;
-    if (speechProviderSettingsRequesterWindowObject != NULL) {
-        get(speechProviderSettingsRequesterWindowObject, MUIA_Window_Open,
+    if (settingsWindowObject != NULL) {
+        get(settingsWindowObject, MUIA_Window_Open,
             &wasOpen);
         if (wasOpen)
-            get(speechProviderSettingsRequesterWindowObject, MUIA_Window_Height,
+            get(settingsWindowObject, MUIA_Window_Height,
                 &h);
     }
 
     loadProfileIntoUI(active);
 
-    if (speechProviderSettingsRequesterWindowObject != NULL && wasOpen &&
+    if (settingsWindowObject != NULL && wasOpen &&
         h > 0) {
-        set(speechProviderSettingsRequesterWindowObject, MUIA_Window_Height, h);
+        set(settingsWindowObject, MUIA_Window_Height, h);
     }
 
     lastSelectedProfile = active;
@@ -3292,14 +3287,16 @@ static void upsertBuiltinProfilesIntoSavedProfiles(void) {
     }
 }
 
-HOOKPROTONHNONP(SpeechProviderOkFunc, void) {
+BOOL commitSpeechSettingsPage(void) {
     LONG active = MUIV_NList_Active_Off;
+    if (speechSettingsPage == NULL)
+        return TRUE;
     get(speechProfileList, MUIA_NList_Active, &active);
     if (active == MUIV_NList_Active_Off)
-        return;
+        return TRUE;
 
     if (!applyProfileFromUIToWorking(active))
-        return;
+        return FALSE;
 
     for (LONG i = 0; i < getBuiltinSpeechProviderCount(); i++)
         commitBuiltinProfileToConfig(builtinSpeechProfilesJson[i]);
@@ -3326,15 +3323,8 @@ HOOKPROTONHNONP(SpeechProviderOkFunc, void) {
 
     reinitSpeechForActiveProfile();
     speechSettingsDirty = FALSE;
-    set(speechProviderSettingsRequesterWindowObject, MUIA_Window_Open, FALSE);
+    return TRUE;
 }
-MakeHook(SpeechProviderOkHook, SpeechProviderOkFunc);
-
-HOOKPROTONHNONP(SpeechProviderCancelFunc, void) {
-    speechSettingsDirty = FALSE;
-    set(speechProviderSettingsRequesterWindowObject, MUIA_Window_Open, FALSE);
-}
-MakeHook(SpeechProviderCancelHook, SpeechProviderCancelFunc);
 
 /* Read the OpenAI voice-instructions editor as plain text.
  * MUIA_TextEditor_Contents returns the editor's internal markup format (or
@@ -3619,9 +3609,9 @@ HOOKPROTONHNONP(NewProfileFunc, void) {
     set(speechProfileList, MUIA_NList_Active, newListIndex);
     loadProfileIntoUI(newListIndex);
 
-    if (speechProviderSettingsRequesterWindowObject != NULL &&
+    if (settingsWindowObject != NULL &&
         speechProfileNameString != NULL) {
-        SetAttrs(speechProviderSettingsRequesterWindowObject,
+        SetAttrs(settingsWindowObject,
                  MUIA_Window_ActiveObject, speechProfileNameString, TAG_DONE);
     }
 
@@ -3665,9 +3655,9 @@ HOOKPROTONHNONP(DuplicateProfileFunc, void) {
     set(speechProfileList, MUIA_NList_Active, newListIndex);
     loadProfileIntoUI(newListIndex);
 
-    if (speechProviderSettingsRequesterWindowObject != NULL &&
+    if (settingsWindowObject != NULL &&
         speechProfileNameString != NULL) {
-        SetAttrs(speechProviderSettingsRequesterWindowObject,
+        SetAttrs(settingsWindowObject,
                  MUIA_Window_ActiveObject, speechProfileNameString, TAG_DONE);
     }
 
@@ -3717,9 +3707,9 @@ HOOKPROTONHNONP(SelectAccentFunc, void) {
 MakeHook(SpeechProviderSelectAccentHook, SelectAccentFunc);
 #endif
 
-LONG createSpeechProviderSettingsRequesterWindow(void) {
-    if (speechProviderSettingsRequesterWindowObject != NULL)
-        return RETURN_OK;
+Object *createSpeechSettingsPage(void) {
+    if (speechSettingsPage != NULL)
+        return speechSettingsPage;
 
     populateSpeechSystemOptions();
 #ifdef __AMIGAOS3__
@@ -3745,20 +3735,8 @@ LONG createSpeechProviderSettingsRequesterWindow(void) {
     loadProfilesFromConfig();
 
     // clang-format off
-    speechProviderSettingsRequesterWindowObject = WindowObject,
-        MUIA_Window_Title, STRING_SPEECH_PROVIDER_SETTINGS_TITLE,
+    speechSettingsPage = HGroup,
         MUIA_HelpNode, "speechprofiles",
-        MUIA_Window_CloseGadget, TRUE,
-        /* Keep window size stable when switching profiles (ShowMe toggles). */
-        MUIA_Window_AutoAdjust, FALSE,
-        MUIA_Window_SizeGadget, TRUE,
-        MUIA_Window_DepthGadget, TRUE,
-        MUIA_Window_DragBar, TRUE,
-        MUIA_Window_LeftEdge, MUIV_Window_LeftEdge_Centered,
-        MUIA_Window_TopEdge, MUIV_Window_TopEdge_Centered,
-        MUIA_Window_Width, MUIV_Window_Width_Screen(80),
-        MUIA_Window_Height, MUIV_Window_Height_Screen(80),
-        WindowContents, HGroup,
             /* Left panel - Profiles */
             Child, VGroup,
                 MUIA_VertWeight, 100,
@@ -4178,26 +4156,20 @@ LONG createSpeechProviderSettingsRequesterWindow(void) {
                     End,
                 End,
                 Child, HGroup,
-                    Child, okButton = MUI_MakeObject(MUIO_Button, STRING_OK, TAG_DONE),
-                    Child, cancelButton = MUI_MakeObject(MUIO_Button, STRING_CANCEL, TAG_DONE),
+                    Child, HSpace(0),
                     Child, testButton = MUI_MakeObject(MUIO_Button, STRING_TEST, TAG_DONE),
                 End,
             End,
-        End,
-    End;
+        End;
     // clang-format on
 
-    if (speechProviderSettingsRequesterWindowObject == NULL) {
+    if (speechSettingsPage == NULL) {
         displayError(STRING_ERROR_SPEECH_PROVIDER_SETTINGS_WINDOW_CREATE);
-        return RETURN_ERROR;
+        return NULL;
     }
     updateProfileManagementButtonLabels();
 
     /* Notifications */
-    /* Close gadget should behave like Cancel. */
-    DoMethod(speechProviderSettingsRequesterWindowObject, MUIM_Notify,
-             MUIA_Window_CloseRequest, TRUE, MUIV_Notify_Application, 2,
-             MUIM_CallHook, &SpeechProviderCancelHook);
 
     DoMethod(speechProfileList, MUIM_Notify, MUIA_NList_Active, MUIV_EveryTime,
              MUIV_Notify_Application, 2, MUIM_CallHook,
@@ -4250,11 +4222,6 @@ LONG createSpeechProviderSettingsRequesterWindow(void) {
              &SpeechProviderSelectAccentHook);
 #endif
 
-    DoMethod(okButton, MUIM_Notify, MUIA_Pressed, FALSE,
-             MUIV_Notify_Application, 2, MUIM_CallHook, &SpeechProviderOkHook);
-    DoMethod(cancelButton, MUIM_Notify, MUIA_Pressed, FALSE,
-             MUIV_Notify_Application, 2, MUIM_CallHook,
-             &SpeechProviderCancelHook);
     DoMethod(testButton, MUIM_Notify, MUIA_Pressed, FALSE,
              MUIV_Notify_Application, 2, MUIM_CallHook,
              &SpeechProviderTestHook);
@@ -4263,18 +4230,17 @@ LONG createSpeechProviderSettingsRequesterWindow(void) {
     populateElevenLabsModelList();
     updateElevenLabsSearchButtonLabel();
 
-    return RETURN_OK;
+    return speechSettingsPage;
 }
 
-void openSpeechProviderSettingsRequesterWindow(void) {
-    if (speechProviderSettingsRequesterWindowObject != NULL) {
-        /* Reload profiles to pick up any changes */
-        loadProfilesFromConfig();
-        populateProfileList();
-        updateProfileManagementButtonLabels();
-        set(speechProviderSettingsRequesterWindowObject, MUIA_Window_Open,
-            TRUE);
-    }
+void loadSpeechSettingsPage(void) {
+    if (speechSettingsPage == NULL)
+        return;
+    /* Reload profiles to pick up any changes and drop unsaved edits */
+    loadProfilesFromConfig();
+    populateProfileList();
+    updateProfileManagementButtonLabels();
+    speechSettingsDirty = FALSE;
 }
 
 #endif /* !DAEMON */

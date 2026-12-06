@@ -2755,6 +2755,36 @@ msgctxt "STRING_AGENT_INSTALLER_BUTTONS (504//)"
 msgid "*_Finished|_Not installed"
 msgstr "*_Ολοκληρώθηκε|_Δεν εγκαταστάθηκε"
 
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_WINDOW_TITLE (505//)"
+msgid "AmigaGPT Settings"
+msgstr "Ρυθμίσεις AmigaGPT"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_SPEECH_ENABLED (506//)"
+msgid "Read chat replies aloud"
+msgstr "Ανάγνωση απαντήσεων συνομιλίας φωναχτά"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_SPEECH_ENABLED_HELP (507//)"
+msgid "The same switch as Enabled in the Speech menu"
+msgstr "Ο ίδιος διακόπτης με το Ενεργοποιημένο στο μενού Ομιλία"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_PROXY_ENABLED (508//)"
+msgid "Connect through a proxy server"
+msgstr "Σύνδεση μέσω διακομιστή μεσολάβησης"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_PROXY_ENABLED_HELP (509//)"
+msgid "Send every request through the proxy server set below"
+msgstr "Αποστολή όλων των αιτημάτων μέσω του διακομιστή μεσολάβησης που ορίζεται παρακάτω"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_ERROR_SETTINGS_WINDOW (510//)"
+msgid "Failed to create the settings window"
+msgstr "Αποτυχία δημιουργίας παραθύρου ρυθμίσεων"
+
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."
 #~ msgstr "Προσθήκη έργου..."

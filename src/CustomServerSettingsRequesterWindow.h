@@ -1,21 +1,33 @@
-#include <proto/dos.h>
+#ifndef CUSTOM_SERVER_SETTINGS_REQUESTER_WINDOW_H
+#define CUSTOM_SERVER_SETTINGS_REQUESTER_WINDOW_H
 
-extern Object *customServerHostString;
-extern Object *customServerPortString;
-extern Object *customServerUsesSSLCycle;
-extern Object *customServerApiKeyString;
-extern Object *customServerChatModelString;
-extern Object *customServerApiEndpointCycle;
-extern Object *customServerApiEndpointUrlString;
-extern Object *customServerFullUrlPreviewString;
-extern Object *customServerSettingsRequesterWindowObject;
+#include <proto/dos.h>
+#include <libraries/mui.h>
 
 /**
- * Create the provider settings requester window
- * @return RETURN_OK on success, RETURN_ERROR on failure
+ * Create the Chat and Image pages of the settings window. Each holds its own
+ * profile list and form.
+ * @return the page group, or NULL on failure
  **/
-LONG createCustomServerSettingsRequesterWindow();
+Object *createChatProviderSettingsPage(void);
+Object *createImageProviderSettingsPage(void);
 
-/* Open provider settings in Chat/Image mode */
-void openChatProviderSettingsRequesterWindow(void);
-void openImageProviderSettingsRequesterWindow(void);
+/**
+ * Fill a page from the stored settings, throwing away unsaved changes
+ **/
+void loadChatProviderSettingsPage(void);
+void loadImageProviderSettingsPage(void);
+
+/**
+ * Store what a page shows
+ * @return FALSE, leaving the page as it is, if a field is not valid
+ **/
+BOOL commitChatProviderSettingsPage(void);
+BOOL commitImageProviderSettingsPage(void);
+
+/**
+ * Tell the pages which of them is showing. The gadget hooks act on that one.
+ **/
+void showProviderSettingsPage(BOOL isImageMode);
+
+#endif

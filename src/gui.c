@@ -27,7 +27,7 @@
 #include "agent.h"
 #include <mui/BestTextEditor_mcc.h>
 #include "menu.h"
-#include "ProxySettingsRequesterWindow.h"
+#include "SettingsWindow.h"
 #include "speech.h"
 #include "version.h"
 
@@ -177,15 +177,6 @@ LONG initVideo() {
     if (createAPIKeyRequesterWindow() == RETURN_ERROR)
         return RETURN_ERROR;
 
-    if (createCustomServerSettingsRequesterWindow() == RETURN_ERROR)
-        return RETURN_ERROR;
-
-    if (createProxySettingsRequesterWindow() == RETURN_ERROR)
-        return RETURN_ERROR;
-
-    if (createSpeechProviderSettingsRequesterWindow() == RETURN_ERROR)
-        return RETURN_ERROR;
-
     // clang-format off
     if (!(app = ApplicationObject,
           MUIA_Application_Base, "AMIGAGPT",
@@ -204,9 +195,6 @@ LONG initVideo() {
           MUIA_Application_Commands, arexxList,
           MUIA_Application_UseRexx, TRUE,
           SubWindow, apiKeyRequesterWindowObject,
-          SubWindow, customServerSettingsRequesterWindowObject,
-          SubWindow, proxySettingsRequesterWindowObject,
-          SubWindow, speechProviderSettingsRequesterWindowObject,
           SubWindow, imageWindowObject = WindowObject,
               MUIA_Window_Title, STRING_IMAGE,
               MUIA_Window_ID, OBJECT_ID_IMAGE_WINDOW,
@@ -245,6 +233,11 @@ LONG initVideo() {
     agentInit();
 
     if (createMainWindow() == RETURN_ERROR)
+        return RETURN_ERROR;
+
+    /* After the main window, which makes the agent's editor window that the
+     * Agent page of the settings opens */
+    if (createSettingsWindow() == RETURN_ERROR)
         return RETURN_ERROR;
 
 #endif
@@ -299,14 +292,8 @@ void startGUIRunLoop() {
         case APP_ID_PRINT:
             printConversation();
             break;
-        case APP_ID_CHAT_PROVIDER_SETTINGS:
-            openChatProviderSettingsRequesterWindow();
-            break;
-        case APP_ID_IMAGE_PROVIDER_SETTINGS:
-            openImageProviderSettingsRequesterWindow();
-            break;
-        case APP_ID_SPEECH_PROVIDER_SETTINGS:
-            openSpeechProviderSettingsRequesterWindow();
+        case APP_ID_SETTINGS:
+            openSettingsWindow(SETTINGS_PAGE_LAST);
             break;
 #endif
         default:

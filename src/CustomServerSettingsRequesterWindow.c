@@ -12,6 +12,7 @@
 #include <strings.h>
 #include "AmigaGPTConfig.h"
 #include "CustomServerSettingsRequesterWindow.h"
+#include "SettingsWindow.h"
 #include "gui.h"
 #include "openai.h"
 #include <mui/BestTextEditor_mcc.h>
@@ -21,31 +22,6 @@
     do {                                                                       \
     } while (0)
 
-Object *customServerHostString;
-Object *customServerPortString;
-Object *customServerUsesSSLCycle;
-Object *customServerAuthorizationTypeCycle;
-Object *customServerApiKeyString;
-Object *customServerChatModelString;
-Object *customServerModelList;
-Object *customServerFetchModelsButton;
-Object *customServerImageSizeCycle;
-Object *customServerImageFormatCycle;
-Object *customServerApiEndpointCycle;
-Object *customServerApiEndpointUrlString;
-Object *customServerCustomHeadersString;
-Object *customServerFullUrlPreviewString;
-Object *customServerStreamingCycle;
-Object *customServerWebSearchCycle;
-Object *customServerShellToolCycle;
-Object *customServerCodeInterpreterCycle;
-Object *customServerChatSystemString;
-Object *customServerSettingsRequesterWindowObject;
-Object *customServerProfileList;
-Object *customServerProfileNameString;
-Object *customServerNewProfileButton;
-Object *customServerDuplicateProfileButton;
-Object *customServerDeleteProfileButton;
 
 /* Profiles list entry (so names can update live from JSON) */
 typedef struct ProfileListEntry {
@@ -53,24 +29,6 @@ typedef struct ProfileListEntry {
     LONG lockedIndex;            /* 0..n-1 for locked profiles */
     struct json_object *profile; /* only for custom profiles */
 } ProfileListEntry;
-
-/* Root group for layout changes */
-static Object *customServerSettingsRootGroup = NULL;
-/* Frame group containing the Streaming option (chat-only) */
-static Object *customServerStreamingGroup = NULL;
-/* Frame group containing Web Search option (chat-only) */
-static Object *customServerWebSearchGroup = NULL;
-/* Frame group containing Shell Tool option (chat-only) */
-static Object *customServerShellToolGroup = NULL;
-/* Frame group containing Code Interpreter option (chat-only; hidden when the
- * selected provider/endpoint has no hosted code interpreter) */
-static Object *customServerCodeInterpreterGroup = NULL;
-/* Frame group containing Chat System prompt (chat-only) */
-static Object *customServerChatSystemGroup = NULL;
-/* Frame group containing Image Size (image-only) */
-static Object *customServerImageSizeGroup = NULL;
-/* Frame group containing Image Format (image-only) */
-static Object *customServerImageFormatGroup = NULL;
 
 /* API endpoint options (chat vs image) */
 static STRPTR chatApiEndpointOptions[6] = {NULL};
@@ -125,9 +83,6 @@ static ImageFormat optionIndexToImageFormat(LONG idx) {
     }
 }
 
-static struct json_object *customServerModelsJson = NULL;
-static struct json_object *profilesJson = NULL;
-
 /* In-window pending (not persisted until OK) */
 #define LOCKED_PROFILE_OPENAI 0
 #define LOCKED_PROFILE_GEMINI 1
@@ -136,22 +91,129 @@ static struct json_object *profilesJson = NULL;
 #define LOCKED_CHAT_PROFILE_COUNT 4
 #define LOCKED_IMAGE_PROFILE_COUNT 3 /* OpenAI, Gemini, Grok */
 
-static STRPTR pendingLockedApiKeys[LOCKED_CHAT_PROFILE_COUNT] = {0};
-static STRPTR pendingLockedChatModels[LOCKED_CHAT_PROFILE_COUNT] = {0};
-static BOOL pendingLockedStreaming[LOCKED_CHAT_PROFILE_COUNT] = {0};
-static BOOL pendingLockedWebSearch[LOCKED_CHAT_PROFILE_COUNT] = {0};
-static BOOL pendingLockedShellTool[LOCKED_CHAT_PROFILE_COUNT] = {0};
-static BOOL pendingLockedCodeInterpreter[LOCKED_CHAT_PROFILE_COUNT] = {0};
-static STRPTR pendingLockedChatSystem[LOCKED_CHAT_PROFILE_COUNT] = {0};
-static STRPTR pendingLockedImageModels[LOCKED_IMAGE_PROFILE_COUNT] = {0};
-static ImageSize pendingImageSize = IMAGE_SIZE_1024x1024;
-static ImageFormat pendingImageFormat = IMAGE_FORMAT_PNG;
+/* The Chat and Image tabs of the settings window are two copies of the same
+ * panel. Each keeps its own gadgets and its own working state, which used to
+ * be globals here when one window switched between the two modes. The code
+ * below still uses the old names: each one is a macro that reads the field of
+ * the panel P points at. P follows the tab that is showing, since only its
+ * gadgets can be clicked, and is set explicitly while a panel is built,
+ * loaded or committed. */
+struct ProviderPanel {
+    Object *customServerHostString;
+    Object *customServerPortString;
+    Object *customServerUsesSSLCycle;
+    Object *customServerAuthorizationTypeCycle;
+    Object *customServerApiKeyString;
+    Object *customServerChatModelString;
+    Object *customServerModelList;
+    Object *customServerFetchModelsButton;
+    Object *customServerImageSizeCycle;
+    Object *customServerImageFormatCycle;
+    Object *customServerApiEndpointCycle;
+    Object *customServerApiEndpointUrlString;
+    Object *customServerCustomHeadersString;
+    Object *customServerFullUrlPreviewString;
+    Object *customServerStreamingCycle;
+    Object *customServerWebSearchCycle;
+    Object *customServerShellToolCycle;
+    Object *customServerCodeInterpreterCycle;
+    Object *customServerChatSystemString;
+    Object *customServerProfileList;
+    Object *customServerProfileNameString;
+    Object *customServerNewProfileButton;
+    Object *customServerDuplicateProfileButton;
+    Object *customServerDeleteProfileButton;
+    Object *customServerSettingsRootGroup;
+    Object *customServerStreamingGroup;
+    Object *customServerWebSearchGroup;
+    Object *customServerShellToolGroup;
+    Object *customServerCodeInterpreterGroup;
+    Object *customServerChatSystemGroup;
+    Object *customServerImageSizeGroup;
+    Object *customServerImageFormatGroup;
+    struct json_object *customServerModelsJson;
+    struct json_object *profilesJson;
+    /* Working copy of the built-in profiles (not persisted until OK) */
+    STRPTR pendingLockedApiKeys[LOCKED_CHAT_PROFILE_COUNT];
+    STRPTR pendingLockedChatModels[LOCKED_CHAT_PROFILE_COUNT];
+    BOOL pendingLockedStreaming[LOCKED_CHAT_PROFILE_COUNT];
+    BOOL pendingLockedWebSearch[LOCKED_CHAT_PROFILE_COUNT];
+    BOOL pendingLockedShellTool[LOCKED_CHAT_PROFILE_COUNT];
+    BOOL pendingLockedCodeInterpreter[LOCKED_CHAT_PROFILE_COUNT];
+    STRPTR pendingLockedChatSystem[LOCKED_CHAT_PROFILE_COUNT];
+    STRPTR pendingLockedImageModels[LOCKED_IMAGE_PROFILE_COUNT];
+    ImageSize pendingImageSize;
+    ImageFormat pendingImageFormat;
+    BOOL profileSettingsDirty;
+    LONG lastSelectedProfile;
+    BOOL loadingProfile;
+    BOOL settingsIsImageMode;
+    BOOL suppressProfileSelected;
+};
 
-static BOOL profileSettingsDirty = FALSE;
-static LONG lastSelectedProfile = -1;
-static BOOL loadingProfile = FALSE;
-static BOOL settingsIsImageMode = FALSE;
-static BOOL suppressProfileSelected = FALSE;
+static struct ProviderPanel chatPanel = {
+    .pendingImageSize = IMAGE_SIZE_1024x1024,
+    .pendingImageFormat = IMAGE_FORMAT_PNG,
+    .lastSelectedProfile = -1,
+    .settingsIsImageMode = FALSE,
+};
+static struct ProviderPanel imagePanel = {
+    .pendingImageSize = IMAGE_SIZE_1024x1024,
+    .pendingImageFormat = IMAGE_FORMAT_PNG,
+    .lastSelectedProfile = -1,
+    .settingsIsImageMode = TRUE,
+};
+static struct ProviderPanel *P = &chatPanel;
+
+#define customServerHostString (P->customServerHostString)
+#define customServerPortString (P->customServerPortString)
+#define customServerUsesSSLCycle (P->customServerUsesSSLCycle)
+#define customServerAuthorizationTypeCycle (P->customServerAuthorizationTypeCycle)
+#define customServerApiKeyString (P->customServerApiKeyString)
+#define customServerChatModelString (P->customServerChatModelString)
+#define customServerModelList (P->customServerModelList)
+#define customServerFetchModelsButton (P->customServerFetchModelsButton)
+#define customServerImageSizeCycle (P->customServerImageSizeCycle)
+#define customServerImageFormatCycle (P->customServerImageFormatCycle)
+#define customServerApiEndpointCycle (P->customServerApiEndpointCycle)
+#define customServerApiEndpointUrlString (P->customServerApiEndpointUrlString)
+#define customServerCustomHeadersString (P->customServerCustomHeadersString)
+#define customServerFullUrlPreviewString (P->customServerFullUrlPreviewString)
+#define customServerStreamingCycle (P->customServerStreamingCycle)
+#define customServerWebSearchCycle (P->customServerWebSearchCycle)
+#define customServerShellToolCycle (P->customServerShellToolCycle)
+#define customServerCodeInterpreterCycle (P->customServerCodeInterpreterCycle)
+#define customServerChatSystemString (P->customServerChatSystemString)
+#define customServerProfileList (P->customServerProfileList)
+#define customServerProfileNameString (P->customServerProfileNameString)
+#define customServerNewProfileButton (P->customServerNewProfileButton)
+#define customServerDuplicateProfileButton (P->customServerDuplicateProfileButton)
+#define customServerDeleteProfileButton (P->customServerDeleteProfileButton)
+#define customServerSettingsRootGroup (P->customServerSettingsRootGroup)
+#define customServerStreamingGroup (P->customServerStreamingGroup)
+#define customServerWebSearchGroup (P->customServerWebSearchGroup)
+#define customServerShellToolGroup (P->customServerShellToolGroup)
+#define customServerCodeInterpreterGroup (P->customServerCodeInterpreterGroup)
+#define customServerChatSystemGroup (P->customServerChatSystemGroup)
+#define customServerImageSizeGroup (P->customServerImageSizeGroup)
+#define customServerImageFormatGroup (P->customServerImageFormatGroup)
+#define customServerModelsJson (P->customServerModelsJson)
+#define profilesJson (P->profilesJson)
+#define pendingLockedApiKeys (P->pendingLockedApiKeys)
+#define pendingLockedChatModels (P->pendingLockedChatModels)
+#define pendingLockedStreaming (P->pendingLockedStreaming)
+#define pendingLockedWebSearch (P->pendingLockedWebSearch)
+#define pendingLockedShellTool (P->pendingLockedShellTool)
+#define pendingLockedCodeInterpreter (P->pendingLockedCodeInterpreter)
+#define pendingLockedChatSystem (P->pendingLockedChatSystem)
+#define pendingLockedImageModels (P->pendingLockedImageModels)
+#define pendingImageSize (P->pendingImageSize)
+#define pendingImageFormat (P->pendingImageFormat)
+#define profileSettingsDirty (P->profileSettingsDirty)
+#define lastSelectedProfile (P->lastSelectedProfile)
+#define loadingProfile (P->loadingProfile)
+#define settingsIsImageMode (P->settingsIsImageMode)
+#define suppressProfileSelected (P->suppressProfileSelected)
 
 /* Stable (non-localized) locked profile names for persistence/matching */
 static const CONST_STRPTR LOCKED_PROFILE_NAMES[LOCKED_CHAT_PROFILE_COUNT] = {
@@ -1631,9 +1693,9 @@ HOOKPROTONHNONP(NewProfileFunc, void) {
 
     if (customServerProfileList != NULL)
         set(customServerProfileList, MUIA_NList_Active, newListIndex);
-    if (customServerSettingsRequesterWindowObject != NULL &&
+    if (settingsWindowObject != NULL &&
         customServerProfileNameString != NULL) {
-        SetAttrs(customServerSettingsRequesterWindowObject,
+        SetAttrs(settingsWindowObject,
                  MUIA_Window_ActiveObject, customServerProfileNameString,
                  TAG_DONE);
     }
@@ -1679,9 +1741,9 @@ HOOKPROTONHNONP(DuplicateProfileFunc, void) {
 
     if (customServerProfileList != NULL)
         set(customServerProfileList, MUIA_NList_Active, newListIndex);
-    if (customServerSettingsRequesterWindowObject != NULL &&
+    if (settingsWindowObject != NULL &&
         customServerProfileNameString != NULL) {
-        SetAttrs(customServerSettingsRequesterWindowObject,
+        SetAttrs(settingsWindowObject,
                  MUIA_Window_ActiveObject, customServerProfileNameString,
                  TAG_DONE);
     }
@@ -2002,10 +2064,10 @@ HOOKPROTONHNONP(ProfileNameChangedFunc, void) {
 }
 MakeHook(ProfileNameChangedHook, ProfileNameChangedFunc);
 
-HOOKPROTONHNONP(RefreshUrlPreviewOnlyFunc, void) { refreshUrlPreview(); }
-MakeHook(RefreshUrlPreviewOnlyHook, RefreshUrlPreviewOnlyFunc);
 
-HOOKPROTONHNONP(CustomServerSettingsRequesterOkButtonClickedFunc, void) {
+/* Store the panel P points at. Returns FALSE, leaving the panel as it is,
+ * when a field is not valid */
+static BOOL commitProviderPanel(void) {
     /* Get the currently selected profile/provider */
     LONG active = MUIV_NList_Active_Off;
     get(customServerProfileList, MUIA_NList_Active, &active);
@@ -2017,7 +2079,7 @@ HOOKPROTONHNONP(CustomServerSettingsRequesterOkButtonClickedFunc, void) {
         if (!applyProfileFromFormToStorage(active, FALSE, -1)) {
             displayError(STRING_ERROR_PROFILE_NAME_REQUIRED);
             loadingProfile = FALSE;
-            return;
+            return FALSE;
         }
         loadingProfile = FALSE;
         profileSettingsDirty = FALSE;
@@ -2214,8 +2276,7 @@ HOOKPROTONHNONP(CustomServerSettingsRequesterOkButtonClickedFunc, void) {
             }
         }
 
-        set(customServerSettingsRequesterWindowObject, MUIA_Window_Open, FALSE);
-        return;
+        return TRUE;
     }
 
     /* Handle custom profile (commit current selection + fields) */
@@ -2231,7 +2292,7 @@ HOOKPROTONHNONP(CustomServerSettingsRequesterOkButtonClickedFunc, void) {
     get(customServerPortString, MUIA_String_Integer, &port);
     if (port < 0 || port > 65535) {
         displayError(STRING_ERROR_INVALID_PORT);
-        return;
+        return FALSE;
     }
     if (settingsIsImageMode)
         configSetCustomImagePort(port);
@@ -2332,10 +2393,8 @@ HOOKPROTONHNONP(CustomServerSettingsRequesterOkButtonClickedFunc, void) {
         }
     }
 
-    set(customServerSettingsRequesterWindowObject, MUIA_Window_Open, FALSE);
+    return TRUE;
 }
-MakeHook(CustomServerSettingsRequesterOkButtonClickedHook,
-         CustomServerSettingsRequesterOkButtonClickedFunc);
 
 HOOKPROTONHNONP(CustomServerSettingsRequesterTestButtonClickedFunc, void) {
     LONG active = MUIV_NList_Active_Off;
@@ -2539,7 +2598,8 @@ MakeHook(CustomServerSettingsRequesterTestButtonClickedHook,
  * Create the provider settings requester window
  * @return RETURN_OK on success, RETURN_ERROR on failure
  **/
-LONG createCustomServerSettingsRequesterWindow() {
+/* Build the panel P points at, for the Chat or the Image tab */
+static Object *createProviderPanel(void) {
     static STRPTR sslOptions[3] = {NULL};
     sslOptions[0] = STRING_ENCRYPTION_NONE;
     sslOptions[1] = STRING_ENCRYPTION_SSL;
@@ -2590,17 +2650,10 @@ LONG createCustomServerSettingsRequesterWindow() {
     streamingOptions[0] = STRING_OFF;
     streamingOptions[1] = STRING_ON;
 
-    Object *customServerSettingsRequesterOkButton,
-        *customServerSettingsRequesterCancelButton,
-        *customServerSettingsRequesterTestButton;
+    Object *customServerSettingsRequesterTestButton;
     // clang-format off
-    if ((customServerSettingsRequesterWindowObject = WindowObject,
-        MUIA_Window_Title, STRING_CHAT_PROVIDER_SETTINGS_TITLE,
-        MUIA_HelpNode, "chatprofiles",
-        MUIA_Window_Width, 500,
-        MUIA_Window_Height, MUIV_Window_Height_Default,
-        MUIA_Window_CloseGadget, FALSE,
-        WindowContents, customServerSettingsRootGroup = HGroup,
+    customServerSettingsRootGroup = HGroup,
+        MUIA_HelpNode, settingsIsImageMode ? "imageprofiles" : "chatprofiles",
             /* Left panel - Profiles */
             Child, VGroup,
                 MUIA_Frame, MUIV_Frame_Group,
@@ -2784,8 +2837,11 @@ LONG createCustomServerSettingsRequesterWindow() {
                             MUIA_FrameTitle, STRING_MENU_OPENAI_API_ENDPOINT,
                             Child, customServerApiEndpointCycle = CycleObject,
                                 MUIA_CycleChain, TRUE,
-                                MUIA_Cycle_Entries, chatApiEndpointOptions,
-                                MUIA_Cycle_Active, configGetCustomApiEndpoint(),
+                                MUIA_Cycle_Entries, settingsIsImageMode
+                                    ? imageApiEndpointOptions
+                                    : chatApiEndpointOptions,
+                                MUIA_Cycle_Active, settingsIsImageMode
+                                    ? 0 : (LONG)configGetCustomApiEndpoint(),
                             End,
                         End,
                         Child, VGroup,
@@ -2827,41 +2883,22 @@ LONG createCustomServerSettingsRequesterWindow() {
                     End,
                 End,
                 Child, HGroup,
-                    Child, customServerSettingsRequesterOkButton = MUI_MakeObject(
-                        MUIO_Button, STRING_OK, MUIA_Background, MUII_FILL,
-                        MUIA_CycleChain, TRUE, MUIA_InputMode,
-                        MUIV_InputMode_RelVerify, TAG_DONE),
+                    Child, HSpace(0),
                     Child, customServerSettingsRequesterTestButton = MUI_MakeObject(
                         MUIO_Button, STRING_TEST, MUIA_Background, MUII_FILL,
                         MUIA_CycleChain, TRUE, MUIA_InputMode,
                         MUIV_InputMode_RelVerify, TAG_DONE),
-                    Child, customServerSettingsRequesterCancelButton = MUI_MakeObject(
-                        MUIO_Button, STRING_CANCEL, MUIA_Background, MUII_FILL,
-                        MUIA_CycleChain, TRUE, MUIA_InputMode,
-                        MUIV_InputMode_RelVerify, TAG_DONE),
                 End,
             End, /* End right panel VGroup */
-        End, /* End outer HGroup */
-    End) == NULL) {
-        // clang-format on
+        End; /* End outer HGroup */
+    // clang-format on
+    if (customServerSettingsRootGroup == NULL) {
         displayError(STRING_ERROR_CUSTOM_PROVIDER_SETTINGS);
-        return RETURN_ERROR;
+        return NULL;
     }
-    DoMethod(customServerSettingsRequesterOkButton, MUIM_Notify, MUIA_Pressed,
-             FALSE, MUIV_Notify_Window, 2, MUIM_CallHook,
-             &CustomServerSettingsRequesterOkButtonClickedHook);
     DoMethod(customServerSettingsRequesterTestButton, MUIM_Notify, MUIA_Pressed,
-             FALSE, MUIV_Notify_Window, 2, MUIM_CallHook,
+             FALSE, MUIV_Notify_Application, 2, MUIM_CallHook,
              &CustomServerSettingsRequesterTestButtonClickedHook);
-    DoMethod(customServerSettingsRequesterCancelButton, MUIM_Notify,
-             MUIA_Pressed, FALSE, MUIV_Notify_Window, 3, MUIM_Set,
-             MUIA_Window_Open, FALSE);
-    DoMethod(customServerSettingsRequesterWindowObject, MUIM_Notify,
-             MUIA_Window_Open, MUIV_EveryTime, MUIV_Notify_Self, 2,
-             MUIM_CallHook, &ProfileSelectedHook);
-    DoMethod(customServerSettingsRequesterWindowObject, MUIM_Notify,
-             MUIA_Window_Open, TRUE, MUIV_Notify_Application, 2, MUIM_CallHook,
-             &RefreshUrlPreviewOnlyHook);
     DoMethod(customServerHostString, MUIM_Notify, MUIA_String_Contents,
              MUIV_EveryTime, MUIV_Notify_Self, 2, MUIM_CallHook,
              &SettingsChangedHook);
@@ -2947,7 +2984,7 @@ LONG createCustomServerSettingsRequesterWindow() {
         }
     }
 
-    return RETURN_OK;
+    return customServerSettingsRootGroup;
 }
 
 static void applyProviderSettingsWindowMode(BOOL isImageMode) {
@@ -2955,15 +2992,6 @@ static void applyProviderSettingsWindowMode(BOOL isImageMode) {
 
     /* Reload in-window pending state from config each open. */
     loadPendingLockedProfilesFromConfig();
-
-    if (customServerSettingsRequesterWindowObject != NULL) {
-        SetAttrs(customServerSettingsRequesterWindowObject, MUIA_Window_Title,
-                 settingsIsImageMode ? STRING_IMAGE_PROVIDER_SETTINGS_TITLE
-                                     : STRING_CHAT_PROVIDER_SETTINGS_TITLE,
-                 MUIA_HelpNode,
-                 settingsIsImageMode ? "imageprofiles" : "chatprofiles",
-                 TAG_DONE);
-    }
 
     /* Chat-only UI: Streaming + selectable API endpoint */
     if (customServerSettingsRootGroup != NULL)
@@ -3113,12 +3141,57 @@ static void applyProviderSettingsWindowMode(BOOL isImageMode) {
     }
 }
 
-void openChatProviderSettingsRequesterWindow(void) {
-    applyProviderSettingsWindowMode(FALSE);
-    set(customServerSettingsRequesterWindowObject, MUIA_Window_Open, TRUE);
+static Object *createProviderPage(struct ProviderPanel *panel) {
+    struct ProviderPanel *previous = P;
+    Object *page;
+    P = panel;
+    page = createProviderPanel();
+    P = previous;
+    return page;
 }
 
-void openImageProviderSettingsRequesterWindow(void) {
-    applyProviderSettingsWindowMode(TRUE);
-    set(customServerSettingsRequesterWindowObject, MUIA_Window_Open, TRUE);
+Object *createChatProviderSettingsPage(void) {
+    return createProviderPage(&chatPanel);
+}
+
+Object *createImageProviderSettingsPage(void) {
+    return createProviderPage(&imagePanel);
+}
+
+/* Fill a panel from the settings, throwing away anything not yet stored */
+static void loadProviderPage(struct ProviderPanel *panel) {
+    /* The field names are macros that read through P */
+    struct ProviderPanel *previous = P;
+    P = panel;
+    if (customServerSettingsRootGroup != NULL) {
+        applyProviderSettingsWindowMode(settingsIsImageMode);
+        refreshUrlPreview();
+    }
+    P = previous;
+}
+
+void loadChatProviderSettingsPage(void) { loadProviderPage(&chatPanel); }
+
+void loadImageProviderSettingsPage(void) { loadProviderPage(&imagePanel); }
+
+static BOOL commitProviderPage(struct ProviderPanel *panel) {
+    struct ProviderPanel *previous = P;
+    BOOL ok = TRUE;
+    P = panel;
+    if (customServerSettingsRootGroup != NULL)
+        ok = commitProviderPanel();
+    P = previous;
+    return ok;
+}
+
+BOOL commitChatProviderSettingsPage(void) {
+    return commitProviderPage(&chatPanel);
+}
+
+BOOL commitImageProviderSettingsPage(void) {
+    return commitProviderPage(&imagePanel);
+}
+
+void showProviderSettingsPage(BOOL isImageMode) {
+    P = isImageMode ? &imagePanel : &chatPanel;
 }
