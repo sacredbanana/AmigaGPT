@@ -102,7 +102,7 @@ extern CONST_STRPTR GROK_IMAGE_MODELS[];
  * shown sorted alphabetically, so the default is named here rather than taken
  * from the first entry of the list.
  **/
-#define DEFAULT_OPENAI_CHAT_MODEL "gpt-6.2-sol"
+#define DEFAULT_OPENAI_CHAT_MODEL "gpt-6.1-terra"
 #define DEFAULT_GEMINI_CHAT_MODEL "gemini-4-hydrogen"
 #define DEFAULT_GROK_CHAT_MODEL "grok-4.7"
 #define DEFAULT_ANTHROPIC_CHAT_MODEL "claude-sonnet-5-5"
@@ -131,7 +131,8 @@ typedef enum {
     MODEL_LIST_FILTER_OPENAI_CHAT,
     MODEL_LIST_FILTER_GEMINI_CHAT,
     MODEL_LIST_FILTER_IMAGE,
-    MODEL_LIST_FILTER_TTS
+    MODEL_LIST_FILTER_TTS,
+    MODEL_LIST_FILTER_REALTIME_TTS
 } ModelListFilter;
 
 /**
@@ -208,7 +209,8 @@ typedef enum {
     OPENAI_TTS_MODEL_TTS_1 = 0L,
     OPENAI_TTS_MODEL_TTS_1_HD,
     OPENAI_TTS_MODEL_GPT_4o_MINI_TTS,
-    OPENAI_TTS_MODEL_GPT_4o_MINI_TTS_2025_12_15
+    OPENAI_TTS_MODEL_GPT_4o_MINI_TTS_2025_12_15,
+    OPENAI_TTS_MODEL_REALTIME_2_1_MINI
 } OpenAITTSModel;
 
 /**
@@ -216,6 +218,9 @@ typedef enum {
  * @see OpenAITTSModel
  **/
 extern CONST_STRPTR OPENAI_TTS_MODEL_NAMES[];
+
+#define DEFAULT_OPENAI_REALTIME_SPEECH_MODEL "gpt-realtime-2.1-mini"
+BOOL isOpenAiRealtimeSpeechModel(CONST_STRPTR model);
 
 /**
  * The voice OpenAI should use

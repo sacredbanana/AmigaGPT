@@ -1089,9 +1089,9 @@ Each of v34 and v37 keeps its own copy of these settings.
 @{b}@{u}OpenAI@{uu}@{ub}
 
 - @{b}API key@{ub}
-- @{b}Model@{ub} - tts-1, tts-1-hd or gpt-4o-mini-tts, with @{b}Fetch Models@{ub} to refresh the list from the server
-- @{b}Voice@{ub} - alloy, ash, ballad, coral, echo, fable, onyx, nova, sage, shimmer or verse
-- @{b}OpenAI Voice Instructions@{ub} - free text telling the model how to deliver the words, for example "speak slowly and calmly, like a documentary narrator". Supported by gpt-4o-mini-tts.
+- @{b}Model@{ub} - The built-in profile uses gpt-realtime-2.1-mini over the OpenAI Realtime API. Use @{b}Fetch Models@{ub} to refresh the compatible models. Custom profiles can still use Speech API models where their configured server supports them.
+- @{b}Voice@{ub} - Realtime supports alloy, ash, ballad, cedar, coral, echo, marin, sage, shimmer and verse. Older selections of fable, nova and onyx use Marin for Realtime playback.
+- @{b}OpenAI Voice Instructions@{ub} - Describe how to deliver the words, for example "speak slowly and calmly, like a documentary narrator".
 
 @{b}@{u}xAI@{uu}@{ub}
 

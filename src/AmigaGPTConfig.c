@@ -347,7 +347,7 @@ static void setDefaults(struct AmigaGPTConfigData *data) {
     data->imageSizeDallE2 = IMAGE_SIZE_1024x1024;
     data->imageSizeDallE3 = IMAGE_SIZE_1024x1024;
     data->imageSizeGptImage1 = IMAGE_SIZE_1024x1024;
-    data->openAITTSModel = OPENAI_TTS_MODEL_GPT_4o_MINI_TTS;
+    data->openAITTSModel = OPENAI_TTS_MODEL_REALTIME_2_1_MINI;
     data->openAITTSVoice = DEFAULT_OPENAI_TTS_VOICE;
     data->xaiTTSVoice = DEFAULT_XAI_TTS_VOICE;
     data->xaiAutoSpeechTags = TRUE;
@@ -2389,19 +2389,10 @@ static LONG loadConfig(struct AmigaGPTConfigData *data) {
                    &data->openAIVoiceInstructions);
     readJsonString(configJsonObject, "openAITTSModelId",
                    &data->openAITTSModelId);
-    /* Backwards-compat: if the new string is missing/empty, derive it from the
-     * legacy enum so existing configs migrate cleanly. */
-    if (data->openAITTSModelId == NULL ||
-        strlen(data->openAITTSModelId) == 0) {
-        OpenAITTSModel legacy = data->openAITTSModel;
-        CONST_STRPTR fallback =
-            OPENAI_TTS_MODEL_NAMES[legacy]
-                ? OPENAI_TTS_MODEL_NAMES[legacy]
-                : OPENAI_TTS_MODEL_NAMES[OPENAI_TTS_MODEL_GPT_4o_MINI_TTS];
-        if (data->openAITTSModelId != NULL)
-            freeString(&data->openAITTSModelId);
-        data->openAITTSModelId = copyString(fallback);
-    }
+    /* This top-level setting belongs to the built-in OpenAI profile. Named
+     * custom profiles keep their own saved model and transport. */
+    if (!isOpenAiRealtimeSpeechModel(data->openAITTSModelId))
+        setStringAttr(&data->openAITTSModelId, DEFAULT_OPENAI_REALTIME_SPEECH_MODEL);
     readJsonString(configJsonObject, "openAiApiKey", &data->openAiApiKey);
     readJsonString(configJsonObject, "proxyHost", &data->proxyHost);
     readJsonString(configJsonObject, "proxyUsername", &data->proxyUsername);
@@ -3260,12 +3251,11 @@ void configGetSpeechRequestSettings(struct SpeechRequestSettings *out) {
         if (ns != NULL)
             out->narratorSex = (UWORD)json_object_get_int(ns);
 
+        BOOL builtinOpenAi =
+            strcmp(name, SPEECH_SYSTEM_NAMES[SPEECH_SYSTEM_OPENAI]) == 0;
         struct json_object *k = json_object_object_get(p, "openAiApiKey");
         if (k != NULL) {
             CONST_STRPTR profileKey = json_object_get_string(k);
-            BOOL builtinOpenAi =
-                name != NULL &&
-                strcmp(name, SPEECH_SYSTEM_NAMES[SPEECH_SYSTEM_OPENAI]) == 0;
             /* A blank key on the built-in OpenAI profile means it was never
              * set. Keep the chat or image key already resolved above. */
             if (!(builtinOpenAi && cfgStringBlank(profileKey))) {
@@ -3280,14 +3270,15 @@ void configGetSpeechRequestSettings(struct SpeechRequestSettings *out) {
             json_object_object_get(p, "openAITTSModelId");
         if (mid != NULL) {
             CONST_STRPTR midStr = json_object_get_string(mid);
-            if (midStr != NULL && strlen(midStr) > 0) {
+            if (midStr != NULL && strlen(midStr) > 0 &&
+                (!builtinOpenAi || isOpenAiRealtimeSpeechModel(midStr))) {
                 if (out->openAiTtsModelId != NULL) {
                     FreeVec(out->openAiTtsModelId);
                     out->openAiTtsModelId = NULL;
                 }
                 out->openAiTtsModelId = dupStrCfg(midStr);
             }
-        } else {
+        } else if (!builtinOpenAi) {
             /* Backwards-compat: legacy profile JSON may store the enum int. */
             struct json_object *m =
                 json_object_object_get(p, "openAITTSModel");

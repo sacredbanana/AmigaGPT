@@ -127,6 +127,7 @@ static struct json_object *builtinSpeechProfilesJson[8] = {NULL};
 static struct json_object *elevenLabsModelsJson = NULL;
 static struct json_object *elevenLabsVoicesJson = NULL;
 static struct json_object *openAITTSModelsJson = NULL;
+static BOOL openAITTSBuiltinProfile = FALSE;
 static struct json_object *xaiVoicesJson = NULL;
 static struct json_object *openVoxModelsJson = NULL;
 static struct json_object *openVoxLanguagesJson = NULL;
@@ -672,7 +673,8 @@ static void setOpenAITtsModelListActiveById(CONST_STRPTR modelId) {
             !json_object_object_get_ex(modelObj, "id", &idObj))
             continue;
         CONST_STRPTR mid = json_object_get_string(idObj);
-        if (mid == NULL)
+        if (mid == NULL ||
+            (openAITTSBuiltinProfile && !isOpenAiRealtimeSpeechModel(mid)))
             continue;
         if (strcmp(mid, modelId) == 0) {
             set(openAiTtsModelList, MUIA_NList_Active, listIndex);
@@ -982,7 +984,8 @@ static void populateOpenAITtsModelList(void) {
         if (!json_object_object_get_ex(modelObj, "id", &idObj))
             continue;
         CONST_STRPTR id = json_object_get_string(idObj);
-        if (id == NULL)
+        if (id == NULL ||
+            (openAITTSBuiltinProfile && !isOpenAiRealtimeSpeechModel(id)))
             continue;
         DoMethod(openAiTtsModelList, MUIM_NList_InsertSingle, id,
                  MUIV_NList_Insert_Bottom);
@@ -2129,6 +2132,7 @@ static void loadProfileIntoUI(LONG activeIndex) {
     }
 
     /* OpenAI fields */
+    openAITTSBuiltinProfile = !isCustom && sys == SPEECH_SYSTEM_OPENAI;
     if (openAiApiKeyString != NULL) {
         STRPTR key = configGetOpenAiSpeechApiKey();
         if (customProfile != NULL) {
@@ -2167,6 +2171,8 @@ static void loadProfileIntoUI(LONG activeIndex) {
                 }
             }
         }
+        if (openAITTSBuiltinProfile && !isOpenAiRealtimeSpeechModel(mid))
+            mid = (STRPTR)DEFAULT_OPENAI_REALTIME_SPEECH_MODEL;
         if (openAiTtsCurrentModelText != NULL)
             set(openAiTtsCurrentModelText, MUIA_Text_Contents,
                 (mid != NULL && strlen(mid) > 0)

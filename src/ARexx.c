@@ -2479,7 +2479,9 @@ static void rexxAppendSpeechModelsForProfile(STRPTR buffer, ULONG bufferSize,
         if (models == NULL) {
             rexxAppendLine(buffer, bufferSize, STRING_ERROR_FETCHING_MODELS);
         } else {
-            filterModelNames(models, MODEL_LIST_FILTER_TTS);
+            filterModelNames(models,
+                isOpenAiRealtimeSpeechModel(settings.openAiTtsModelId)
+                    ? MODEL_LIST_FILTER_REALTIME_TTS : MODEL_LIST_FILTER_TTS);
             rexxAppendModelNamesFromJsonArray(buffer, bufferSize, models);
             json_object_put(models);
         }
