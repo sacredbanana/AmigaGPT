@@ -296,6 +296,7 @@ void createMenu() {
             MUIA_Family_Child, MenuitemObject,
                 MUIA_Menuitem_Title, STRING_MENU_SETTINGS,
                 MUIA_UserData, MENU_ITEM_PROJECT_SETTINGS,
+                MUIA_Menuitem_Shortcut, "S",
                 MUIA_Menuitem_CopyStrings, FALSE,
             End,
             MUIA_Family_Child, MenuitemObject,

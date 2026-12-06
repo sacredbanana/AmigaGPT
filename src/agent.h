@@ -200,6 +200,12 @@ BOOL agentGetPreferHostTools(void);
 void agentSetPreferHostTools(BOOL prefer);
 
 /**
+ * Whether this Amiga is emulated and has working Host-Tools commands, so
+ * the preference above means anything. Checked once, then remembered.
+ **/
+BOOL agentHostToolsAvailable(void);
+
+/**
  * The drawer the agent saves downloads in, in the local character set. An
  * empty string means the project drawer, or RAM: with no project.
  **/

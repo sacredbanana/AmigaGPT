@@ -3234,6 +3234,8 @@ static BOOL hostToolsAvailable(void) {
     return hostToolsState == 1;
 }
 
+BOOL agentHostToolsAvailable(void) { return hostToolsAvailable(); }
+
 static STRPTR toolHostCommand(struct json_object *arguments, BOOL *isError) {
     STRPTR command = agentToLocal(jsonString(arguments, "command"));
     struct AgentBuffer line = {NULL, 0, 0};

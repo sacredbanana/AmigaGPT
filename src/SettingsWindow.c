@@ -375,6 +375,9 @@ static void loadAgentPage(void) {
     set(agentInstallDrawerString, MUIA_String_Contents, loadedInstallDrawer);
     set(agentInstallerCycle, MUIA_Cycle_Active, loadedInstallerMode);
     set(agentPreferHostToolsCheckmark, MUIA_Selected, loadedPreferHostTools);
+    /* Only an emulated Amiga with Host-Tools has a host to prefer */
+    set(agentPreferHostToolsCheckmark, MUIA_Disabled,
+        !agentHostToolsAvailable());
     /* There is no editor window on AROS */
     set(agentInstructionsButton, MUIA_Disabled, !agentPageCanEdit());
     set(agentMcpButton, MUIA_Disabled, !agentPageCanEdit());

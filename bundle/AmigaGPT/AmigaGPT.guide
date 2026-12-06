@@ -372,7 +372,7 @@ A status bar along the bottom of the window shows what AmigaGPT is doing - "Read
 
 Before you can chat you must tell AmigaGPT which provider to use and give it a key for that provider.
 
-- Choose @{b}Settings...@{ub} from the @{b}Project@{ub} menu and go to the @{b}Chat@{ub} tab
+- Choose @{b}Settings...@{ub} from the @{b}Project@{ub} menu (Right-Amiga + S) and go to the @{b}Chat@{ub} tab
 - Select the provider in the @{b}Profiles@{ub} list on the left
 - Type or paste your key into the @{b}API key@{ub} field
 - Press @{b}OK@{ub}
@@ -680,7 +680,7 @@ AmigaGPT iconifies itself while the agent works on the desktop, so its own windo
 
 @{b}@{u}The host computer@{uu}@{ub}
 
-When your Amiga is emulated by Amiberry and the Host-Tools commands are installed in @{i}C:@{ui}, the agent gets a @{i}host_command@{ui} tool that runs a command in the shell of the host computer and returns its output. With @{b}Prefer host tools@{ub} on the @{b}Agent@{ub} tab of the @{"Settings window" link settings} (or /hosttools on|off), which is on by default, the agent does jobs that either side could do, such as compiling, converting, packing, downloading or searching files, with the host's programs, and stays on the Amiga only for what has to happen there: running and testing Amiga programs, ARexx, the desktop. With it off, the agent stays on the Amiga for anything the Amiga can do, and uses the host only for what is impossible or impractical there.
+When your Amiga is emulated by Amiberry and the Host-Tools commands are installed in @{i}C:@{ui}, the agent gets a @{i}host_command@{ui} tool that runs a command in the shell of the host computer and returns its output. With @{b}Prefer host tools@{ub} on the @{b}Agent@{ub} tab of the @{"Settings window" link settings} (or /hosttools on|off), which is on by default and greyed out on an Amiga without Host-Tools, the agent does jobs that either side could do, such as compiling, converting, packing, downloading or searching files, with the host's programs, and stays on the Amiga only for what has to happen there: running and testing Amiga programs, ARexx, the desktop. With it off, the agent stays on the Amiga for anything the Amiga can do, and uses the host only for what is impossible or impractical there.
 
 To build a C or C++ project on the host, the agent first checks whether Docker is installed and running. If it is, it uses the sacredbanana/amiga-compiler image (tag m68k-amigaos for AmigaOS 3, ppc-amigaos for AmigaOS 4, ppc-morphos for MorphOS) with the project's host path mounted at /work. Without Docker it looks for the same toolchain installed on the host in /opt/amiga.
 
@@ -864,7 +864,7 @@ All of these settings are saved and restored automatically.
 @node settings "The Settings window"
 @{b}@{fg shine}The Settings window@{fg text}@{ub}
 
-Choose @{b}Settings...@{ub} from the @{b}Project@{ub} menu. All of AmigaGPT's settings are in this one window, on five tabs:
+Choose @{b}Settings...@{ub} from the @{b}Project@{ub} menu, or press @{bg fill}@{fg filltext}Right-Amiga + S@{fg text}@{bg background}. All of AmigaGPT's settings are in this one window, on five tabs:
 
   @{"Chat      " link chatprofiles}   chat profiles: provider, model, key and tools
   @{"Image     " link imageprofiles}   image profiles: provider, model, key, size and format
@@ -1524,7 +1524,7 @@ Use @{b}Import Script...@{ub} in the @{b}ARexx@{ub} menu to add your own scripts
 @{b}@{u}Project@{uu}@{ub}
 
   @{b}Print@{ub}                @{bg fill}@{fg filltext}Right-Amiga + P@{fg text}@{bg background}   @{"print the conversation" link printing}
-  @{b}Settings...@{ub}                            @{"chat, image, speech, connection, agent" link settings}
+  @{b}Settings...@{ub}          @{bg fill}@{fg filltext}Right-Amiga + S@{fg text}@{bg background}   @{"chat, image, speech, connection, agent" link settings}
   @{b}About AmigaGPT...@{ub}                      version and credits
   @{b}About MUI...@{ub}                           the MUI version in use
   @{b}Quit@{ub}                 @{bg fill}@{fg filltext}Right-Amiga + Q@{fg text}@{bg background}   leave the program
