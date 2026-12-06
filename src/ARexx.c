@@ -773,7 +773,7 @@ static void rexxFillLockedChatProfileDefaults(struct ChatRequestSettings *out,
         }
         out->model = (model != NULL && strlen(model) > 0)
                          ? model
-                         : (STRPTR) "gpt-5-chat-latest";
+                         : (STRPTR)DEFAULT_OPENAI_CHAT_MODEL;
         out->webSearchEnabled = (BOOL)webSearch;
         out->shellToolEnabled = (BOOL)shellTool;
         out->codeInterpreterEnabled = (BOOL)codeInterpreter;
@@ -802,7 +802,7 @@ static void rexxFillLockedChatProfileDefaults(struct ChatRequestSettings *out,
         }
         out->model = (model != NULL && strlen(model) > 0)
                          ? model
-                         : (STRPTR) "gemini-2.5-flash";
+                         : (STRPTR)DEFAULT_GEMINI_CHAT_MODEL;
         out->webSearchEnabled = (BOOL)webSearch;
         out->shellToolEnabled = FALSE;
         out->codeInterpreterEnabled = (BOOL)codeInterpreter;
@@ -829,8 +829,9 @@ static void rexxFillLockedChatProfileDefaults(struct ChatRequestSettings *out,
                 &codeInterpreter);
             get(configObj, MUIA_AmigaGPTConfig_GrokChatSystem, &system);
         }
-        out->model = (model != NULL && strlen(model) > 0) ? model
-                                                          : (STRPTR) "grok-4";
+        out->model = (model != NULL && strlen(model) > 0)
+                         ? model
+                         : (STRPTR)DEFAULT_GROK_CHAT_MODEL;
         out->webSearchEnabled = (BOOL)webSearch;
         out->shellToolEnabled = FALSE;
         out->codeInterpreterEnabled = (BOOL)codeInterpreter;
@@ -859,7 +860,7 @@ static void rexxFillLockedChatProfileDefaults(struct ChatRequestSettings *out,
         }
         out->model = (model != NULL && strlen(model) > 0)
                          ? model
-                         : (STRPTR) "claude-3-5-sonnet-latest";
+                         : (STRPTR)DEFAULT_ANTHROPIC_CHAT_MODEL;
         out->webSearchEnabled = (BOOL)webSearch;
         out->shellToolEnabled = FALSE;
         out->codeInterpreterEnabled = (BOOL)codeInterpreter;
@@ -1393,7 +1394,7 @@ rexxResolveSpeechProfileSettings(CONST_STRPTR profileName,
         out->elevenLabsModel =
             rexxDupStr((model != NULL && strlen(model) > 0)
                            ? model
-                           : (CONST_STRPTR)ELEVENLABS_MODEL_FLASH_V2_5_ID);
+                           : (CONST_STRPTR)ELEVENLABS_MODEL_V4_ID);
     }
     struct json_object *elevenLabsModelNameObj =
         json_object_object_get(profile, "elevenLabsModelName");
@@ -1404,7 +1405,7 @@ rexxResolveSpeechProfileSettings(CONST_STRPTR profileName,
         out->elevenLabsModelName =
             rexxDupStr((modelName != NULL && strlen(modelName) > 0)
                            ? modelName
-                           : (CONST_STRPTR)ELEVENLABS_MODEL_FLASH_V2_5_NAME);
+                           : (CONST_STRPTR)ELEVENLABS_MODEL_V4_NAME);
     }
 
     struct json_object *openVoxKeyObj =

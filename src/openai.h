@@ -102,16 +102,16 @@ extern CONST_STRPTR GROK_IMAGE_MODELS[];
  * shown sorted alphabetically, so the default is named here rather than taken
  * from the first entry of the list.
  **/
-#define DEFAULT_OPENAI_CHAT_MODEL "gpt-5.6-terra"
-#define DEFAULT_GEMINI_CHAT_MODEL "gemini-flash-latest"
-#define DEFAULT_GROK_CHAT_MODEL "grok-4.5"
-#define DEFAULT_ANTHROPIC_CHAT_MODEL "claude-sonnet-5"
+#define DEFAULT_OPENAI_CHAT_MODEL "gpt-6.2-sol"
+#define DEFAULT_GEMINI_CHAT_MODEL "gemini-4-hydrogen"
+#define DEFAULT_GROK_CHAT_MODEL "grok-4.7"
+#define DEFAULT_ANTHROPIC_CHAT_MODEL "claude-sonnet-5-5"
 
 /**
  * The image model each built-in provider starts on
  **/
-#define DEFAULT_OPENAI_IMAGE_MODEL "gpt-image-2"
-#define DEFAULT_GEMINI_IMAGE_MODEL "gemini-3-pro-image"
+#define DEFAULT_OPENAI_IMAGE_MODEL "gpt-image-2.6-flare"
+#define DEFAULT_GEMINI_IMAGE_MODEL "gemini-nano-banana-2.1"
 #define DEFAULT_GROK_IMAGE_MODEL "grok-imagine-image-2.0"
 
 /**
@@ -207,7 +207,8 @@ extern CONST_STRPTR IMAGE_MODEL_NAMES[];
 typedef enum {
     OPENAI_TTS_MODEL_TTS_1 = 0L,
     OPENAI_TTS_MODEL_TTS_1_HD,
-    OPENAI_TTS_MODEL_GPT_4o_MINI_TTS
+    OPENAI_TTS_MODEL_GPT_4o_MINI_TTS,
+    OPENAI_TTS_MODEL_GPT_4o_MINI_TTS_2025_12_15
 } OpenAITTSModel;
 
 /**
@@ -230,7 +231,9 @@ typedef enum {
     OPENAI_TTS_VOICE_NOVA,
     OPENAI_TTS_VOICE_SAGE,
     OPENAI_TTS_VOICE_SHIMMER,
-    OPENAI_TTS_VOICE_VERSE
+    OPENAI_TTS_VOICE_VERSE,
+    OPENAI_TTS_VOICE_MARIN,
+    OPENAI_TTS_VOICE_CEDAR
 } OpenAITTSVoice;
 
 /**
@@ -238,6 +241,8 @@ typedef enum {
  * @see OpenAITTSModel
  **/
 extern CONST_STRPTR OPENAI_TTS_VOICE_NAMES[];
+
+#define DEFAULT_OPENAI_TTS_VOICE OPENAI_TTS_VOICE_MARIN
 
 /**
  * The voice xAI should use
@@ -255,6 +260,8 @@ typedef enum {
  * @see XAITTSVoice
  **/
 extern CONST_STRPTR XAI_TTS_VOICE_NAMES[];
+
+#define DEFAULT_XAI_TTS_VOICE XAI_TTS_VOICE_ARA
 
 /**
  * The size of the requested image

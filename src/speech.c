@@ -1096,7 +1096,7 @@ BOOL speakTextWithSettings(STRPTR text, CONST_STRPTR output,
                 if (v >= 0 && XAI_TTS_VOICE_NAMES[v] != NULL)
                     voiceId = XAI_TTS_VOICE_NAMES[v];
                 else
-                    voiceId = XAI_TTS_VOICE_NAMES[XAI_TTS_VOICE_EVE];
+                    voiceId = XAI_TTS_VOICE_NAMES[DEFAULT_XAI_TTS_VOICE];
             }
             audioBuffer = postTextToSpeechRequestToXAI(
                 text, voiceId, settings->xaiLanguage, settings->host,

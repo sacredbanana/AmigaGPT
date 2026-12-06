@@ -348,8 +348,8 @@ static void setDefaults(struct AmigaGPTConfigData *data) {
     data->imageSizeDallE3 = IMAGE_SIZE_1024x1024;
     data->imageSizeGptImage1 = IMAGE_SIZE_1024x1024;
     data->openAITTSModel = OPENAI_TTS_MODEL_GPT_4o_MINI_TTS;
-    data->openAITTSVoice = OPENAI_TTS_VOICE_ALLOY;
-    data->xaiTTSVoice = XAI_TTS_VOICE_EVE;
+    data->openAITTSVoice = DEFAULT_OPENAI_TTS_VOICE;
+    data->xaiTTSVoice = DEFAULT_XAI_TTS_VOICE;
     data->xaiAutoSpeechTags = TRUE;
     data->proxyEnabled = FALSE;
     data->proxyPort = 8080;
@@ -407,9 +407,8 @@ static void setDefaults(struct AmigaGPTConfigData *data) {
         copyString(OPENAI_TTS_MODEL_NAMES[data->openAITTSModel]
                        ? OPENAI_TTS_MODEL_NAMES[data->openAITTSModel]
                        : OPENAI_TTS_MODEL_NAMES[OPENAI_TTS_MODEL_GPT_4o_MINI_TTS]);
-    data->xaiTTSVoiceId = copyString(XAI_TTS_VOICE_NAMES[data->xaiTTSVoice]
-                                         ? XAI_TTS_VOICE_NAMES[data->xaiTTSVoice]
-                                         : XAI_TTS_VOICE_NAMES[XAI_TTS_VOICE_EVE]);
+    data->xaiTTSVoiceId =
+        copyString(XAI_TTS_VOICE_NAMES[DEFAULT_XAI_TTS_VOICE]);
     data->xaiTTSVoiceName = NULL;
     data->openAiApiKey = NULL;
     data->proxyHost = NULL;
@@ -430,10 +429,10 @@ static void setDefaults(struct AmigaGPTConfigData *data) {
     data->customImageServerProfiles = NULL;
     data->activeImageProfileName = NULL;
     data->elevenLabsAPIKey = NULL;
-    data->elevenLabsVoiceID = NULL;
-    data->elevenLabsVoiceName = NULL;
-    data->elevenLabsModel = copyString(ELEVENLABS_MODEL_FLASH_V2_5_ID);
-    data->elevenLabsModelName = copyString(ELEVENLABS_MODEL_FLASH_V2_5_NAME);
+    data->elevenLabsVoiceID = copyString(ELEVENLABS_DEFAULT_VOICE_ID);
+    data->elevenLabsVoiceName = copyString(ELEVENLABS_DEFAULT_VOICE_NAME);
+    data->elevenLabsModel = copyString(ELEVENLABS_MODEL_V4_ID);
+    data->elevenLabsModelName = copyString(ELEVENLABS_MODEL_V4_NAME);
 
     /* New string-based model names (new in schema v2) */
     data->chatModelName = copyString(DEFAULT_OPENAI_CHAT_MODEL);
@@ -2320,7 +2319,7 @@ static LONG loadConfig(struct AmigaGPTConfigData *data) {
         data->openAITTSVoiceSetVersion = 0;
 
     if (data->openAITTSVoiceSetVersion != OPENAI_TTS_VOICE_SET_VERSION)
-        data->openAITTSVoice = OPENAI_TTS_VOICE_ALLOY;
+        data->openAITTSVoice = DEFAULT_OPENAI_TTS_VOICE;
 
     /* String values */
     readJsonString(configJsonObject, "speechAccent", &data->speechAccent);
@@ -2436,15 +2435,19 @@ static LONG loadConfig(struct AmigaGPTConfigData *data) {
                    &data->elevenLabsVoiceID);
     readJsonString(configJsonObject, "elevenLabsVoiceName",
                    &data->elevenLabsVoiceName);
+    if (cfgStringBlank(data->elevenLabsVoiceID)) {
+        setStringAttr(&data->elevenLabsVoiceID, ELEVENLABS_DEFAULT_VOICE_ID);
+        setStringAttr(&data->elevenLabsVoiceName, ELEVENLABS_DEFAULT_VOICE_NAME);
+    }
     readJsonString(configJsonObject, "elevenLabsModel", &data->elevenLabsModel);
     readJsonString(configJsonObject, "elevenLabsModelName",
                    &data->elevenLabsModelName);
     if (data->elevenLabsModel == NULL || strlen(data->elevenLabsModel) == 0)
-        setStringAttr(&data->elevenLabsModel, ELEVENLABS_MODEL_FLASH_V2_5_ID);
+        setStringAttr(&data->elevenLabsModel, ELEVENLABS_MODEL_V4_ID);
     if (data->elevenLabsModelName == NULL ||
         strlen(data->elevenLabsModelName) == 0)
         setStringAttr(&data->elevenLabsModelName,
-                      ELEVENLABS_MODEL_FLASH_V2_5_NAME);
+                      ELEVENLABS_MODEL_V4_NAME);
 
     readJsonString(configJsonObject, "chatModelName", &data->chatModelName);
     readJsonString(configJsonObject, "imageModelName", &data->imageModelName);
@@ -3326,7 +3329,10 @@ void configGetSpeechRequestSettings(struct SpeechRequestSettings *out) {
         }
         struct json_object *eVid =
             json_object_object_get(p, "elevenLabsVoiceID");
-        if (eVid != NULL) {
+        const BOOL builtinElevenLabs = strcmp(
+            name, SPEECH_SYSTEM_NAMES[SPEECH_SYSTEM_ELEVENLABS]) == 0;
+        if (eVid != NULL && (!builtinElevenLabs ||
+                             !cfgStringBlank(json_object_get_string(eVid)))) {
             if (out->elevenLabsVoiceID != NULL) {
                 FreeVec(out->elevenLabsVoiceID);
                 out->elevenLabsVoiceID = NULL;
@@ -3335,7 +3341,8 @@ void configGetSpeechRequestSettings(struct SpeechRequestSettings *out) {
         }
         struct json_object *eVn =
             json_object_object_get(p, "elevenLabsVoiceName");
-        if (eVn != NULL) {
+        if (eVn != NULL && (!builtinElevenLabs ||
+                            !cfgStringBlank(json_object_get_string(eVn)))) {
             if (out->elevenLabsVoiceName != NULL) {
                 FreeVec(out->elevenLabsVoiceName);
                 out->elevenLabsVoiceName = NULL;
@@ -3352,7 +3359,7 @@ void configGetSpeechRequestSettings(struct SpeechRequestSettings *out) {
             out->elevenLabsModel =
                 dupStrCfg((model != NULL && strlen(model) > 0)
                               ? model
-                              : ELEVENLABS_MODEL_FLASH_V2_5_ID);
+                              : ELEVENLABS_MODEL_V4_ID);
         }
         struct json_object *eMn =
             json_object_object_get(p, "elevenLabsModelName");
@@ -3365,7 +3372,7 @@ void configGetSpeechRequestSettings(struct SpeechRequestSettings *out) {
             out->elevenLabsModelName =
                 dupStrCfg((modelName != NULL && strlen(modelName) > 0)
                               ? modelName
-                              : ELEVENLABS_MODEL_FLASH_V2_5_NAME);
+                              : ELEVENLABS_MODEL_V4_NAME);
         }
 
         struct json_object *xKey = json_object_object_get(p, "xaiApiKey");
@@ -3514,14 +3521,14 @@ STRPTR configGetOpenAITTSModelId(void) {
 }
 
 OpenAITTSVoice configGetOpenAITTSVoice(void) {
-    OpenAITTSVoice val = OPENAI_TTS_VOICE_ALLOY;
+    OpenAITTSVoice val = DEFAULT_OPENAI_TTS_VOICE;
     if (configObj)
         get(configObj, MUIA_AmigaGPTConfig_OpenAITTSVoice, &val);
     return val;
 }
 
 XAITTSVoice configGetXAITTSVoice(void) {
-    XAITTSVoice val = XAI_TTS_VOICE_EVE;
+    XAITTSVoice val = DEFAULT_XAI_TTS_VOICE;
     if (configObj)
         get(configObj, MUIA_AmigaGPTConfig_XAITTSVoice, &val);
     return val;
@@ -3825,7 +3832,7 @@ STRPTR configGetElevenLabsModel(void) {
     if (configObj)
         get(configObj, MUIA_AmigaGPTConfig_ElevenLabsModel, &val);
     if (val == NULL || strlen(val) == 0)
-        return (STRPTR)ELEVENLABS_MODEL_FLASH_V2_5_ID;
+        return (STRPTR)ELEVENLABS_MODEL_V4_ID;
     return val;
 }
 
@@ -3834,7 +3841,7 @@ STRPTR configGetElevenLabsModelName(void) {
     if (configObj)
         get(configObj, MUIA_AmigaGPTConfig_ElevenLabsModelName, &val);
     if (val == NULL || strlen(val) == 0)
-        return (STRPTR)ELEVENLABS_MODEL_FLASH_V2_5_NAME;
+        return (STRPTR)ELEVENLABS_MODEL_V4_NAME;
     return val;
 }
 
@@ -4292,8 +4299,9 @@ static void fillLockedChatProfileDefaults(struct ChatRequestSettings *out,
         STRPTR model = NULL;
         if (configObj)
             get(configObj, MUIA_AmigaGPTConfig_OpenAiChatModelName, &model);
-        out->model =
-            (model != NULL && strlen(model) > 0) ? model : "gpt-5-chat-latest";
+        out->model = (model != NULL && strlen(model) > 0)
+                         ? model
+                         : DEFAULT_OPENAI_CHAT_MODEL;
         {
             ULONG v = TRUE;
             if (configObj)
@@ -4339,8 +4347,9 @@ static void fillLockedChatProfileDefaults(struct ChatRequestSettings *out,
         STRPTR model = NULL;
         if (configObj)
             get(configObj, MUIA_AmigaGPTConfig_GeminiChatModelName, &model);
-        out->model =
-            (model != NULL && strlen(model) > 0) ? model : "gemini-2.5-flash";
+        out->model = (model != NULL && strlen(model) > 0)
+                         ? model
+                         : DEFAULT_GEMINI_CHAT_MODEL;
         {
             ULONG v = TRUE;
             if (configObj)
@@ -4381,7 +4390,9 @@ static void fillLockedChatProfileDefaults(struct ChatRequestSettings *out,
         STRPTR model = NULL;
         if (configObj)
             get(configObj, MUIA_AmigaGPTConfig_GrokChatModelName, &model);
-        out->model = (model != NULL && strlen(model) > 0) ? model : "grok-4";
+        out->model = (model != NULL && strlen(model) > 0)
+                         ? model
+                         : DEFAULT_GROK_CHAT_MODEL;
         {
             ULONG v = TRUE;
             if (configObj)
@@ -4424,7 +4435,7 @@ static void fillLockedChatProfileDefaults(struct ChatRequestSettings *out,
             get(configObj, MUIA_AmigaGPTConfig_AnthropicChatModelName, &model);
         out->model = (model != NULL && strlen(model) > 0)
                          ? model
-                         : "claude-3-5-sonnet-latest";
+                         : DEFAULT_ANTHROPIC_CHAT_MODEL;
         {
             ULONG v = FALSE;
             if (configObj)
@@ -4694,7 +4705,7 @@ STRPTR configGetOpenAiImageModelName(void) {
     STRPTR val = NULL;
     if (configObj)
         get(configObj, MUIA_AmigaGPTConfig_OpenAiImageModelName, &val);
-    return val;
+    return cfgStringBlank(val) ? (STRPTR)DEFAULT_OPENAI_IMAGE_MODEL : val;
 }
 
 void configSetOpenAiImageModelName(CONST_STRPTR value) {
@@ -4706,7 +4717,7 @@ STRPTR configGetGeminiImageModelName(void) {
     STRPTR val = NULL;
     if (configObj)
         get(configObj, MUIA_AmigaGPTConfig_GeminiImageModelName, &val);
-    return val;
+    return cfgStringBlank(val) ? (STRPTR)DEFAULT_GEMINI_IMAGE_MODEL : val;
 }
 
 void configSetGeminiImageModelName(CONST_STRPTR value) {
@@ -4718,7 +4729,7 @@ STRPTR configGetGrokImageModelName(void) {
     STRPTR val = NULL;
     if (configObj)
         get(configObj, MUIA_AmigaGPTConfig_GrokImageModelName, &val);
-    return val;
+    return cfgStringBlank(val) ? (STRPTR)DEFAULT_GROK_IMAGE_MODEL : val;
 }
 
 void configSetGrokImageModelName(CONST_STRPTR value) {

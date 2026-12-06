@@ -282,6 +282,7 @@ CONST_STRPTR OPENAI_TTS_MODEL_NAMES[] = {
     [OPENAI_TTS_MODEL_TTS_1] = "tts-1",
     [OPENAI_TTS_MODEL_TTS_1_HD] = "tts-1-hd",
     [OPENAI_TTS_MODEL_GPT_4o_MINI_TTS] = "gpt-4o-mini-tts",
+    [OPENAI_TTS_MODEL_GPT_4o_MINI_TTS_2025_12_15] = "gpt-4o-mini-tts-2025-12-15",
     NULL};
 
 /**
@@ -323,6 +324,8 @@ CONST_STRPTR OPENAI_TTS_VOICE_NAMES[] = {[OPENAI_TTS_VOICE_ALLOY] = "alloy",
                                          [OPENAI_TTS_VOICE_SAGE] = "sage",
                                          [OPENAI_TTS_VOICE_SHIMMER] = "shimmer",
                                          [OPENAI_TTS_VOICE_VERSE] = "verse",
+                                         [OPENAI_TTS_VOICE_MARIN] = "marin",
+                                         [OPENAI_TTS_VOICE_CEDAR] = "cedar",
                                          NULL};
 
 /**
@@ -332,7 +335,10 @@ CONST_STRPTR OPENAI_TTS_VOICE_NAMES[] = {[OPENAI_TTS_VOICE_ALLOY] = "alloy",
 CONST_STRPTR XAI_TTS_VOICE_NAMES[] = {
     [XAI_TTS_VOICE_ARA] = "ara", [XAI_TTS_VOICE_EVE] = "eve",
     [XAI_TTS_VOICE_LEO] = "leo", [XAI_TTS_VOICE_REX] = "rex",
-    [XAI_TTS_VOICE_SAL] = "sal", NULL};
+    [XAI_TTS_VOICE_SAL] = "sal",
+    "carina", "zagan", "helix", "orion", "luna", "iris", "altair", "zenith",
+    "perseus", "helios", "lux", "kepler", "rigel", "cosmo", "celeste", "ursa",
+    "sirius", "lumen", "castor", "naksh", "atlas", "aurora", "liora", NULL};
 
 /**
  * The names of the API endpoints
@@ -369,97 +375,36 @@ CONST_STRPTR AUTHORIZATION_TYPE_NAMES[] = {
 CONST_STRPTR IMAGE_FORMAT_NAMES[] = {
     [IMAGE_FORMAT_JPG] = "jpeg", [IMAGE_FORMAT_PNG] = "png", NULL};
 
-/**
- * Prepopulated chat models for OpenAI
- **/
-CONST_STRPTR OPENAI_CHAT_MODELS[] = {"gpt-5-chat-latest",
-                                     "gpt-5.6-terra",
-                                     "gpt-5.4",
-                                     "gpt-5.4-pro",
-                                     "gpt-5.3",
-                                     "gpt-5.3-codex",
-                                     "gpt-5.2",
-                                     "gpt-5.2-codex",
-                                     "gpt-5.2-pro",
-                                     "gpt-5.1",
-                                     "gpt-5.1-codex",
-                                     "gpt-5.1-codex-mini",
-                                     "gpt-5.1-codex-max",
-                                     "gpt-5",
-                                     "gpt-5-codex",
-                                     "gpt-5-mini",
-                                     "gpt-5-nano",
-                                     "gpt-4.5-preview",
-                                     "gpt-4.1",
-                                     "gpt-4.1-mini",
-                                     "gpt-4.1-nano",
-                                     "gpt-4o",
-                                     "gpt-4o-mini",
-                                     "gpt-4-turbo",
-                                     "gpt-4",
-                                     "gpt-3.5-turbo",
-                                     "o4-mini",
-                                     "o3",
-                                     "o3-mini",
-                                     "o1",
-                                     "o1-pro",
-                                     "o1-mini",
-                                     "o1-preview",
-                                     NULL};
+/* The default comes first for the settings fallback. The picker sorts its copy. */
+CONST_STRPTR OPENAI_CHAT_MODELS[] = {
+    DEFAULT_OPENAI_CHAT_MODEL, "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6-luna",
+    "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", NULL};
 
-/**
- * Prepopulated chat models for Google Gemini
- **/
 CONST_STRPTR GEMINI_CHAT_MODELS[] = {
-    "gemini-flash-latest",    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",  "gemini-2.5-pro",
-    "gemini-2.0-flash",       "gemini-2.0-flash-lite",
-    "gemini-3-flash-preview", "gemini-3-pro-preview",
-    NULL};
+    DEFAULT_GEMINI_CHAT_MODEL, "gemini-4-neon", "gemini-4-carbon",
+    "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite", "gemini-3.1-pro-preview", NULL};
 
-/**
- * Prepopulated chat models for SpaceXAI Grok
- **/
 CONST_STRPTR GROK_CHAT_MODELS[] = {
-    "grok-4.5",    "grok-4",      "grok-4-fast",       "grok-3",
-    "grok-3-mini", "grok-3-fast", "grok-3-fast-beta",  "grok-3-beta",
-    "grok-2",      NULL};
+    DEFAULT_GROK_CHAT_MODEL, "grok-4.6", "grok-4.5", "grok-4.3",
+    "grok-4.20-0309-reasoning", "grok-4.20-0309-non-reasoning",
+    "grok-4.20-multi-agent-0309", NULL};
 
-/**
- * Prepopulated chat models for Anthropic Claude
- **/
-CONST_STRPTR ANTHROPIC_CHAT_MODELS[] = {"claude-sonnet-5",
-                                        "claude-opus-4-5-20251101",
-                                        "claude-sonnet-4-5-20250929",
-                                        "claude-sonnet-4-20250514",
-                                        "claude-3-5-sonnet-20241022",
-                                        "claude-3-5-haiku-20241022",
-                                        "claude-3-opus-20240229",
-                                        "claude-3-sonnet-20240229",
-                                        "claude-3-haiku-20240307",
-                                        NULL};
+CONST_STRPTR ANTHROPIC_CHAT_MODELS[] = {
+    DEFAULT_ANTHROPIC_CHAT_MODEL, "claude-haiku-5-5", "claude-opus-5-5",
+    "claude-fable-5-2", "claude-fable-5-1", "claude-fable-5",
+    "claude-sonnet-5", "claude-opus-4-8", "claude-haiku-4-5-20251001", NULL};
 
-/**
- * Prepopulated image models for OpenAI
- **/
-CONST_STRPTR OPENAI_IMAGE_MODELS[] = {"gpt-image-2",   "gpt-image-1",
-                                      "gpt-image-1.5", "gpt-image-1-mini",
-                                      "dall-e-3",      "dall-e-2",
-                                      NULL};
+CONST_STRPTR OPENAI_IMAGE_MODELS[] = {
+    DEFAULT_OPENAI_IMAGE_MODEL, "gpt-image-2.6-sunburst",
+    "gpt-image-2.5-flare", "gpt-image-2.5-sunburst", NULL};
 
-/**
- * Prepopulated image models for Google Gemini
- **/
-CONST_STRPTR GEMINI_IMAGE_MODELS[] = {"gemini-3-pro-image",
-                                      "gemini-2.5-flash-image",
-                                      "gemini-3-pro-image-preview", NULL};
+CONST_STRPTR GEMINI_IMAGE_MODELS[] = {
+    DEFAULT_GEMINI_IMAGE_MODEL, "gemini-3.1-flash-lite-image",
+    "gemini-3-pro-image", NULL};
 
-/**
- * Prepopulated image models for SpaceXAI Grok
- **/
-CONST_STRPTR GROK_IMAGE_MODELS[] = {"grok-imagine-image-2.0",
-                                    "grok-imagine-image",
-                                    "grok-imagine-image-pro", NULL};
+CONST_STRPTR GROK_IMAGE_MODELS[] = {
+    DEFAULT_GROK_IMAGE_MODEL, "grok-imagine-image", NULL};
 
 /**
  * The object field the running json_object_array_sort() is comparing on, or
@@ -528,6 +473,10 @@ static BOOL modelNameMatchesFilter(CONST_STRPTR modelId,
     if (modelId == NULL || strlen(modelId) == 0)
         return FALSE;
 
+    /* Nano Banana 2.1 uses its product name in the model ID. */
+    BOOL isImage = modelNameContains(modelId, "image") ||
+                   strncasecmp(modelId, "gemini-nano-banana-", 19) == 0;
+
     switch (filter) {
     case MODEL_LIST_FILTER_OPENAI_CHAT:
         if (strncasecmp(modelId, "chat-", 5) != 0 &&
@@ -539,7 +488,7 @@ static BOOL modelNameMatchesFilter(CONST_STRPTR modelId,
             return FALSE;
         break;
     case MODEL_LIST_FILTER_IMAGE:
-        return modelNameContains(modelId, "image");
+        return isImage;
     case MODEL_LIST_FILTER_TTS:
         return modelNameContains(modelId, "tts");
     case MODEL_LIST_FILTER_CHAT:
@@ -550,7 +499,7 @@ static BOOL modelNameMatchesFilter(CONST_STRPTR modelId,
     return !modelNameContains(modelId, "audio") &&
            !modelNameContains(modelId, "video") &&
            !modelNameContains(modelId, "transcribe") &&
-           !modelNameContains(modelId, "image") &&
+           !isImage &&
            !modelNameContains(modelId, "tts") &&
            !modelNameContains(modelId, "embedding") &&
            !modelNameContains(modelId, "robotics") &&
@@ -8947,7 +8896,7 @@ APTR postTextToSpeechRequestToXAI(
 
     CONST_STRPTR resolvedVoiceId = (voiceId != NULL && strlen(voiceId) > 0)
                                        ? voiceId
-                                       : XAI_TTS_VOICE_NAMES[XAI_TTS_VOICE_EVE];
+                                       : XAI_TTS_VOICE_NAMES[DEFAULT_XAI_TTS_VOICE];
     CONST_STRPTR languageStr =
         (language != NULL && strlen(language) > 0) ? language : "en";
 

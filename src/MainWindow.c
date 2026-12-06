@@ -1956,16 +1956,6 @@ HOOKPROTONHNONP(EditImageButtonClickedFunc, void) {
 }
 MakeHook(EditImageButtonClickedHook, EditImageButtonClickedFunc);
 
-static BOOL isStringInList(CONST_STRPTR str, CONST_STRPTR *list) {
-    if (str == NULL || list == NULL)
-        return FALSE;
-    for (UBYTE i = 0; list[i] != NULL; i++) {
-        if (strcmp(str, list[i]) == 0)
-            return TRUE;
-    }
-    return FALSE;
-}
-
 HOOKPROTONHNONP(CreateImageDeferredFunc, void) {
     if (requestInterfaceBusy)
         return;
@@ -2182,14 +2172,17 @@ HOOKPROTONHNONP(CreateImageDeferredFunc, void) {
         BOOL isImageModel = FALSE;
         if (hostIsOpenAICompatible(nameSettings.host,
                                    nameSettings.apiEndpointUrl)) {
-            isImageModel = isStringInList(titleModel, OPENAI_IMAGE_MODELS);
+            isImageModel = strncmp(titleModel, "gpt-image-", 10) == 0 ||
+                           strncmp(titleModel, "dall-e-", 7) == 0 ||
+                           strcmp(titleModel, "chatgpt-image-latest") == 0;
         } else if (nameSettings.host != NULL &&
                    strcmp(nameSettings.host,
                           "generativelanguage.googleapis.com") == 0) {
-            isImageModel = isStringInList(titleModel, GEMINI_IMAGE_MODELS);
+            isImageModel = strstr(titleModel, "-image") != NULL ||
+                           strncmp(titleModel, "gemini-nano-banana-", 19) == 0;
         } else if (nameSettings.host != NULL &&
                    strcmp(nameSettings.host, "api.x.ai") == 0) {
-            isImageModel = isStringInList(titleModel, GROK_IMAGE_MODELS);
+            isImageModel = strncmp(titleModel, "grok-imagine-image", 18) == 0;
         }
         if (isImageModel) {
             if (hostIsOpenAICompatible(nameSettings.host,

@@ -512,14 +512,17 @@ static void ensureDefaultElevenLabsModelsJson(void) {
 
     elevenLabsModelsJson = json_object_new_object();
     struct json_object *models = json_object_new_array();
+    addDefaultElevenLabsModel(models, ELEVENLABS_MODEL_V4_ID,
+                              ELEVENLABS_MODEL_V4_NAME);
+    addDefaultElevenLabsModel(models, ELEVENLABS_MODEL_V4_TURBO_ID,
+                              ELEVENLABS_MODEL_V4_TURBO_NAME);
     addDefaultElevenLabsModel(models, ELEVENLABS_MODEL_V3_ID,
                               ELEVENLABS_MODEL_V3_NAME);
     addDefaultElevenLabsModel(models, ELEVENLABS_MODEL_MULTILINGUAL_V2_ID,
                               ELEVENLABS_MODEL_MULTILINGUAL_V2_NAME);
     addDefaultElevenLabsModel(models, ELEVENLABS_MODEL_FLASH_V2_5_ID,
                               ELEVENLABS_MODEL_FLASH_V2_5_NAME);
-    addDefaultElevenLabsModel(models, ELEVENLABS_MODEL_TURBO_V2_5_ID,
-                              ELEVENLABS_MODEL_TURBO_V2_5_NAME);
+    addDefaultElevenLabsModel(models, "eleven_flash_v2", "Eleven Flash v2");
     json_object_object_add(elevenLabsModelsJson, "models", models);
 }
 
@@ -817,13 +820,15 @@ static void setXAIVoiceListActiveById(CONST_STRPTR voiceId) {
 static CONST_STRPTR currentXAIVoiceIdFromUI(void);
 
 static CONST_STRPTR xaiBuiltinPrettyName(CONST_STRPTR voiceId) {
-    static const CONST_STRPTR pretty[] = {"Ara", "Eve", "Leo", "Rex", "Sal"};
-    UBYTE i;
-
+    static const CONST_STRPTR pretty[] = {
+        "Ara", "Eve", "Leo", "Rex", "Sal", "Carina", "Zagan", "Helix", "Orion",
+        "Luna", "Iris", "Altair", "Zenith", "Perseus", "Helios", "Lux", "Kepler",
+        "Rigel", "Cosmo", "Celeste", "Ursa", "Sirius", "Lumen", "Castor", "Naksh",
+        "Atlas", "Aurora", "Liora"};
     if (voiceId == NULL || voiceId[0] == '\0')
         return NULL;
-    for (i = 0; XAI_TTS_VOICE_NAMES[i] != NULL; i++) {
-        if (strcasecmp(voiceId, XAI_TTS_VOICE_NAMES[i]) == 0)
+    for (unsigned int i = 0; i < sizeof(pretty) / sizeof(pretty[0]); i++) {
+        if (strcasecmp(voiceId, pretty[i]) == 0)
             return pretty[i];
     }
     return NULL;
@@ -1051,7 +1056,35 @@ static void populateElevenLabsModelList(void) {
     }
 }
 
-static void populateElevenLabsVoiceList(void) {
+static void ensureDefaultElevenLabsVoicesJson(void) {
+    if (elevenLabsVoicesJson != NULL)
+        return;
+
+    static const struct {
+        CONST_STRPTR id;
+        CONST_STRPTR name;
+    } voices[] = {
+        {ELEVENLABS_DEFAULT_VOICE_ID, ELEVENLABS_DEFAULT_VOICE_NAME},
+        {"gOupLcAkjEnguROwi4oS", "Darian"},
+        {"WQP7cQUF5aAS6Axh5yaa", "Elara"},
+        {"jSuBIjxMKhqIfb0wCK1F", "Baxter"},
+        {"6WwXjDDEMyNmFG95zycZ", "Eldrin"},
+        {"dvbL7qkNGZY1IqPGZAjM", "Elowen"},
+        {"8dEUmyPMdDdK91vboYih", "Sawyer"},
+        {"22N9cF8z0o7y23njdyaY", "Florence"},
+    };
+    elevenLabsVoicesJson = json_object_new_array();
+    for (unsigned int i = 0; i < sizeof(voices) / sizeof(voices[0]); i++) {
+        struct json_object *voice = json_object_new_object();
+        json_object_object_add(voice, "voice_id",
+                               json_object_new_string(voices[i].id));
+        json_object_object_add(voice, "name",
+                               json_object_new_string(voices[i].name));
+        json_object_array_add(elevenLabsVoicesJson, voice);
+    }
+}
+
+static void populateElevenLabsVoiceList(CONST_STRPTR currentVoiceID) {
     if (elevenLabsVoiceList == NULL)
         return;
     DoMethod(elevenLabsVoiceList, MUIM_NList_Clear);
@@ -1073,7 +1106,6 @@ static void populateElevenLabsVoiceList(void) {
     LONG voiceCount = json_object_array_length(voicesArray);
     LONG selectedIndex = MUIV_NList_Active_Off;
     LONG insertedCount = 0;
-    STRPTR currentVoiceID = configGetElevenLabsVoiceID();
 
     for (LONG i = 0; i < voiceCount; i++) {
         struct json_object *voiceObj =
@@ -1223,9 +1255,11 @@ HOOKPROTONHNONP(ElevenLabsSearchVoicesButtonClickedFunc, void) {
         searchElevenLabsVoices(host, (UWORD)port, useSSL == 1,
                                (AuthorizationType)authType, apiKey, query);
     if (elevenLabsVoicesJson != NULL) {
-        populateElevenLabsVoiceList();
+        populateElevenLabsVoiceList(configGetElevenLabsVoiceID());
         updateStatusBar(STRING_READY, greenPen);
     } else {
+        ensureDefaultElevenLabsVoicesJson();
+        populateElevenLabsVoiceList(configGetElevenLabsVoiceID());
         displayError(STRING_ERROR_SEARCHING_ELEVENLABS_VOICES);
         updateStatusBar(STRING_READY, greenPen);
     }
@@ -2201,15 +2235,25 @@ static void loadProfileIntoUI(LONG activeIndex) {
         setElevenLabsModelListActiveById(mid);
     }
     if (elevenLabsCurrentVoiceText != NULL) {
-        STRPTR vn = configGetElevenLabsVoiceName();
+        CONST_STRPTR vid = configGetElevenLabsVoiceID();
+        CONST_STRPTR vn = configGetElevenLabsVoiceName();
         if (customProfile != NULL) {
+            struct json_object *vio =
+                json_object_object_get(customProfile, "elevenLabsVoiceID");
             struct json_object *vno =
                 json_object_object_get(customProfile, "elevenLabsVoiceName");
-            if (vno != NULL)
-                vn = (STRPTR)json_object_get_string(vno);
+            if (vio != NULL) {
+                CONST_STRPTR storedId = json_object_get_string(vio);
+                if (isCustom || (storedId != NULL && storedId[0] != '\0')) {
+                    vid = storedId;
+                    vn = vno ? json_object_get_string(vno) : storedId;
+                }
+            }
         }
         set(elevenLabsCurrentVoiceText, MUIA_Text_Contents,
             vn != NULL ? vn : (STRPTR)STRING_NONE_SELECTED);
+        ensureDefaultElevenLabsVoicesJson();
+        populateElevenLabsVoiceList(vid);
     }
 
     /* xAI fields */
@@ -2229,7 +2273,7 @@ static void loadProfileIntoUI(LONG activeIndex) {
             XAITTSVoice legacy = configGetXAITTSVoice();
             vid = (legacy >= 0 && XAI_TTS_VOICE_NAMES[legacy] != NULL)
                       ? XAI_TTS_VOICE_NAMES[legacy]
-                      : XAI_TTS_VOICE_NAMES[XAI_TTS_VOICE_EVE];
+                      : XAI_TTS_VOICE_NAMES[DEFAULT_XAI_TTS_VOICE];
         }
         if (customProfile != NULL) {
             struct json_object *vidObj =
@@ -2427,18 +2471,18 @@ static struct json_object *createDefaultProfile(CONST_STRPTR name) {
     json_object_object_add(p, "elevenLabsAPIKey", json_object_new_string(""));
     json_object_object_add(
         p, "elevenLabsModel",
-        json_object_new_string(ELEVENLABS_MODEL_FLASH_V2_5_ID));
+        json_object_new_string(ELEVENLABS_MODEL_V4_ID));
     json_object_object_add(
         p, "elevenLabsModelName",
-        json_object_new_string(ELEVENLABS_MODEL_FLASH_V2_5_NAME));
+        json_object_new_string(ELEVENLABS_MODEL_V4_NAME));
     json_object_object_add(p, "xaiApiKey", json_object_new_string(""));
     json_object_object_add(p, "xaiTTSVoice",
-                           json_object_new_int((int)XAI_TTS_VOICE_EVE));
+                           json_object_new_int((int)DEFAULT_XAI_TTS_VOICE));
     json_object_object_add(
         p, "xaiTTSVoiceId",
-        json_object_new_string(XAI_TTS_VOICE_NAMES[XAI_TTS_VOICE_EVE]));
+        json_object_new_string(XAI_TTS_VOICE_NAMES[DEFAULT_XAI_TTS_VOICE]));
     json_object_object_add(p, "xaiTTSVoiceName",
-                           json_object_new_string("Eve"));
+                           json_object_new_string("Ara"));
     json_object_object_add(p, "xaiAutoSpeechTags",
                            json_object_new_boolean(TRUE));
     json_object_object_add(p, "openVoxApiKey", json_object_new_string(""));
@@ -2577,7 +2621,7 @@ static struct json_object *createBuiltinProfileFromConfig(SpeechSystem sys) {
         {
             STRPTR vid = configGetXAITTSVoiceId();
             if (vid == NULL || strlen(vid) == 0)
-                vid = (STRPTR)XAI_TTS_VOICE_NAMES[XAI_TTS_VOICE_EVE];
+                vid = (STRPTR)XAI_TTS_VOICE_NAMES[DEFAULT_XAI_TTS_VOICE];
             json_object_object_add(p, "xaiTTSVoiceId",
                                    json_object_new_string(vid));
             {
@@ -2911,7 +2955,7 @@ static struct json_object *createProfileFromUI(CONST_STRPTR name) {
         if (uiVid == NULL || strlen(uiVid) == 0)
             uiVid = configGetXAITTSVoiceId();
         if (uiVid == NULL || strlen(uiVid) == 0)
-            uiVid = XAI_TTS_VOICE_NAMES[XAI_TTS_VOICE_EVE];
+            uiVid = XAI_TTS_VOICE_NAMES[DEFAULT_XAI_TTS_VOICE];
         json_object_object_add(p, "xaiTTSVoiceId",
                                json_object_new_string(uiVid));
         {
@@ -2924,7 +2968,7 @@ static struct json_object *createProfileFromUI(CONST_STRPTR name) {
         }
         /* Keep the legacy enum field in sync for old readers - match the
          * id to a builtin index when possible. */
-        LONG enumIdx = (LONG)XAI_TTS_VOICE_EVE;
+        LONG enumIdx = (LONG)DEFAULT_XAI_TTS_VOICE;
         for (LONG i = 0; XAI_TTS_VOICE_NAMES[i] != NULL; i++) {
             if (strcmp(uiVid, XAI_TTS_VOICE_NAMES[i]) == 0) {
                 enumIdx = i;
