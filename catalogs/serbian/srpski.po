@@ -2769,6 +2769,14 @@ msgid ""
 "with a toolchain in /opt/amiga."
 msgstr "Kada je ova Amiga emulirana i instalirane su komande Host-Tools (kao u AmiKit okruženju), agent poslove poput kompajliranja, konvertovanja i preuzimanja obavlja programima računara domaćina umesto onima instaliranim na Amigi. C i C++ projekte gradi alatom Docker kada ga domaćin ima, ili skupom razvojnih alata u /opt/amiga."
 
+#: src/agent.c
+msgctxt "STRING_AGENT_HOST_TOOLS_MISSING (513//)"
+msgid ""
+"Host-Tools isn't installed. It is for an emulated Amiga only (Amiberry or "
+"AmiKit), where it lets the agent run programs on the host computer. Download "
+"it from https://github.com/BlitterStudio/host-tools"
+msgstr "Host-Tools nije instaliran. Namenjen je samo emuliranoj Amigi (Amiberry ili AmiKit), gde agentu omogućava da pokreće programe na računaru domaćinu. Preuzmite ga sa https://github.com/BlitterStudio/host-tools"
+
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."
 #~ msgstr "Dodaj projekat..."

@@ -4995,12 +4995,19 @@ static void handleSlashCommand(CONST_STRPTR line, AgentOutputFunc output,
         output(AGENT_OUTPUT_INFO, installerNames[agentGetInstallerMode()]);
         output(AGENT_OUTPUT_INFO, "\n");
     } else if (strcasecmp(name, "hosttools") == 0) {
-        if (strcasecmp(arguments, "on") == 0)
-            agentSetPreferHostTools(TRUE);
-        else if (strcasecmp(arguments, "off") == 0)
-            agentSetPreferHostTools(FALSE);
-        output(AGENT_OUTPUT_INFO, agentGetPreferHostTools() ? "on" : "off");
-        output(AGENT_OUTPUT_INFO, "\n");
+        /* Only an emulated Amiga with Host-Tools has a host to prefer */
+        if (!hostToolsAvailable()) {
+            outputLocal(output, STRING_AGENT_HOST_TOOLS_MISSING);
+            output(AGENT_OUTPUT_INFO, "\n");
+        } else {
+            if (strcasecmp(arguments, "on") == 0)
+                agentSetPreferHostTools(TRUE);
+            else if (strcasecmp(arguments, "off") == 0)
+                agentSetPreferHostTools(FALSE);
+            output(AGENT_OUTPUT_INFO,
+                   agentGetPreferHostTools() ? "on" : "off");
+            output(AGENT_OUTPUT_INFO, "\n");
+        }
     } else if (strcasecmp(name, "model") == 0) {
         if (arguments[0] != '\0')
             agentSetModel(strcasecmp(arguments, "default") == 0 ? ""
