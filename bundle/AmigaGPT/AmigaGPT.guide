@@ -680,7 +680,11 @@ AmigaGPT iconifies itself while the agent works on the desktop, so its own windo
 
 @{b}@{u}The host computer@{uu}@{ub}
 
-When your Amiga is emulated by Amiberry and the Host-Tools commands are installed in @{i}C:@{ui}, the agent gets a @{i}host_command@{ui} tool that runs a command in the shell of the host computer and returns its output. The agent is told to stay on the Amiga for anything the Amiga can do, and to use the host only for what is impossible or impractical there.
+When your Amiga is emulated by Amiberry and the Host-Tools commands are installed in @{i}C:@{ui}, the agent gets a @{i}host_command@{ui} tool that runs a command in the shell of the host computer and returns its output. With @{b}Prefer host tools@{ub} on the @{b}Agent@{ub} tab of the @{"Settings window" link settings} (or /hosttools on|off), which is on by default, the agent does jobs that either side could do, such as compiling, converting, packing, downloading or searching files, with the host's programs, and stays on the Amiga only for what has to happen there: running and testing Amiga programs, ARexx, the desktop. With it off, the agent stays on the Amiga for anything the Amiga can do, and uses the host only for what is impossible or impractical there.
+
+To build a C or C++ project on the host, the agent first checks whether Docker is installed and running. If it is, it uses the sacredbanana/amiga-compiler image (tag m68k-amigaos for AmigaOS 3, ppc-amigaos for AmigaOS 4, ppc-morphos for MorphOS) with the project's host path mounted at /work. Without Docker it looks for the same toolchain installed on the host in /opt/amiga.
+
+On AmigaOS 3 the agent compiles on the Amiga itself when there is no host, when the host has neither, or first of all when @{b}Prefer host tools@{ub} is off. It checks for the GCC: assign with Assign GCC: EXISTS, which never opens a requester, and if GCC is not installed it offers to install GCC 6.5.0b from https://aminet.net/dev/gcc/GCC6.5.0b-Native.lha with its own installer. GCC needs a 68020 or better and about 32 MB of Fast RAM.
 
 On a real Amiga, or without Host-Tools, the tool is not offered. Host-Tools is available from https://github.com/BlitterStudio/host-tools
 
@@ -753,6 +757,7 @@ Messages starting with "/" are commands:
   /downloads <drawer>           set the download drawer (none for the default)
   /programs <drawer>            set the programs drawer (none for the default)
   /installers user|agent        choose who goes through installers
+  /hosttools on|off             prefer the host's programs under emulation
   /skills  /commands  /agents   list skills, your commands, subagents
   /mcp                          list the MCP servers and their tools
   /init                         have the agent write AGENTS.md
@@ -865,7 +870,7 @@ Choose @{b}Settings...@{ub} from the @{b}Project@{ub} menu. All of AmigaGPT's se
   @{"Image     " link imageprofiles}   image profiles: provider, model, key, size and format
   @{"Speech    " link speechprofiles}   reading replies aloud, speech profiles and voices
   @{"Connection" link proxy}   the proxy server
-  @{"Agent     " link agent}   the agent's model and effort, downloads and installers, its instructions, MCP servers and skills
+  @{"Agent     " link agent}   the agent's model, effort and host tools, downloads and installers, its instructions, MCP servers and skills
 
 @{b}OK@{ub} saves every tab and closes the window. If a field on one tab is not valid, the window switches to that tab and stays open so you can correct it. @{b}Cancel@{ub}, or the close gadget, throws away the changes on every tab.
 

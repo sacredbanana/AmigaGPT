@@ -833,6 +833,14 @@ void agentSetInstallerMode(AgentInstallerMode mode) {
     settingsSetInt("installerMode", (LONG)mode);
 }
 
+BOOL agentGetPreferHostTools(void) {
+    return settingsGetInt("preferHostTools", 1) != 0 ? TRUE : FALSE;
+}
+
+void agentSetPreferHostTools(BOOL prefer) {
+    settingsSetInt("preferHostTools", prefer ? 1 : 0);
+}
+
 static void settingsSetString(CONST_STRPTR key, CONST_STRPTR value) {
     if (settings == NULL)
         return;
@@ -1747,13 +1755,96 @@ static STRPTR buildSystemPrompt(struct json_object *subagent) {
             "host can see, host-multiview <file or URL> opens it in the "
             "host's default program, host-clip copy <text> and host-clip "
             "paste use the host clipboard, host-notify <message> shows a "
-            "host notification. Stay on the Amiga for anything it can do "
-            "itself, and use the host only for what is impossible or "
-            "impractical there, such as work that needs a modern program, "
-            "a lot of memory or computing power.\n");
+            "host notification.\n");
+        if (agentGetPreferHostTools()) {
+            agentBufferAppend(
+                &buffer,
+                "The user prefers the host's programs: when a job can be done "
+                "either with programs installed on this Amiga or with "
+                "programs on the host, such as compiling, converting, "
+                "packing, downloading or searching files, do it on the host, "
+                "which is much faster. Work on the Amiga's files through "
+                "their host paths. Stay on the Amiga for what must happen "
+                "there, such as running and testing Amiga programs, ARexx, "
+                "the desktop and Amiga settings.\n");
+        } else {
+            agentBufferAppend(
+                &buffer,
+                "Stay on the Amiga for anything it can do itself, and use "
+                "the host only for what is impossible or impractical there, "
+                "such as work that needs a modern program, a lot of memory "
+                "or computing power.\n");
+        }
+        agentBufferAppend(
+            &buffer,
+            "To build a C or C++ project for an Amiga-like system on the "
+            "host, first check with host_command whether Docker is "
+            "installed and running. The host shell may start with only a "
+            "minimal PATH that leaves out where Docker and other programs "
+            "are installed, so on a Unix host begin each command with "
+            "PATH=/usr/local/bin:/opt/homebrew/bin:$HOME/.docker/bin:$PATH "
+            "(for example PATH=...; docker info) and only then decide that "
+            "a program is missing. If Docker is running, use the "
+            "sacredbanana/amiga-compiler image with the tag for the target: "
+            "m68k-amigaos for AmigaOS 3 (m68k-amigaos-gcc), ppc-amigaos for "
+            "AmigaOS 4 (ppc-amigaos-gcc), ppc-morphos for MorphOS "
+            "(ppc-morphos-gcc). Mount the project's host path at /work, for "
+            "example docker run --rm -v <host path>:/work "
+            "sacredbanana/amiga-compiler:"
+#if defined(__AMIGAOS4__)
+            "ppc-amigaos"
+#elif defined(__MORPHOS__)
+            "ppc-morphos"
+#else
+            "m68k-amigaos"
+#endif
+            " make, and on a Unix host add -e USER=$(id -u) -e "
+            "GROUP=$(id -g) so the files it writes belong to the user. The "
+            "image has the SDK and tools in /opt/amiga. Without Docker, the "
+            "same toolchain may be installed on the host in /opt/amiga: "
+            "look for the compiler in /opt/amiga/bin and put that drawer on "
+            "the PATH. Use the project's own build scripts or Makefile when "
+            "it has them. A project on a volume the host shares gets the "
+            "result in its own drawer; otherwise copy the result to the "
+            "Amiga to run it. Unless the user says otherwise, build for this "
+            "computer's system.\n");
+#ifdef __AMIGAOS3__
+        if (agentGetPreferHostTools())
+            agentBufferAppend(&buffer,
+                              "If the host has neither Docker nor a "
+                              "toolchain, compile on the Amiga itself as "
+                              "described next.\n");
+        else
+            agentBufferAppend(
+                &buffer,
+                "Because the user prefers the Amiga's own programs, compile "
+                "on the Amiga itself first, as described next. Build on the "
+                "host only when the Amiga has no compiler and the user does "
+                "not want one installed, when the user asks for it, or when "
+                "the build is too big for the Amiga.\n");
+#endif
         if (hostInfo != NULL)
             FreeVec(hostInfo);
     }
+#ifdef __AMIGAOS3__
+    agentBufferAppend(
+        &buffer,
+        "To compile C or C++ on this Amiga itself, first find out whether "
+        "GCC is installed with the shell command Assign GCC: EXISTS. It "
+        "returns 0 when the GCC: assign exists and 5 when it does not, and "
+        "never opens a requester. Do not look for GCC: with the file tools "
+        "or with a command such as list or dir: when it does not exist, "
+        "AmigaDOS would open a requester asking for the volume. If GCC: is "
+        "not assigned, GCC 6.5.0b can be downloaded from "
+        "https://aminet.net/dev/gcc/GCC6.5.0b-Native.lha and installed with "
+        "its own installer, which puts gcc, g++ and the binutils in C: and "
+        "assigns GCC: to the drawer it installs. It needs a 68020 or better "
+        "and about 32 MB of Fast RAM, with a free block of about 15 MB (Avail "
+        "shows the largest), plus 15 MB of disk in C: and 117 MB for its "
+        "drawer, so tell the user and ask before installing it unless they "
+        "already asked for it. Compile with gcc -O2 -o <program> <source>; "
+        "add -noixemul to link with libnix instead of newlib.\n");
+#endif
     if (project[0] != '\0') {
         STRPTR projectUtf8 = agentToUtf8(project);
         agentBufferAppend(&buffer, "The active project is the drawer ");
@@ -4901,6 +4992,13 @@ static void handleSlashCommand(CONST_STRPTR line, AgentOutputFunc output,
         }
         output(AGENT_OUTPUT_INFO, installerNames[agentGetInstallerMode()]);
         output(AGENT_OUTPUT_INFO, "\n");
+    } else if (strcasecmp(name, "hosttools") == 0) {
+        if (strcasecmp(arguments, "on") == 0)
+            agentSetPreferHostTools(TRUE);
+        else if (strcasecmp(arguments, "off") == 0)
+            agentSetPreferHostTools(FALSE);
+        output(AGENT_OUTPUT_INFO, agentGetPreferHostTools() ? "on" : "off");
+        output(AGENT_OUTPUT_INFO, "\n");
     } else if (strcasecmp(name, "model") == 0) {
         if (arguments[0] != '\0')
             agentSetModel(strcasecmp(arguments, "default") == 0 ? ""
@@ -5110,6 +5208,8 @@ LONG agentInit(void) {
                                json_object_new_string(""));
         json_object_object_add(settings, "installerMode",
                                json_object_new_int(AGENT_INSTALLER_USER));
+        json_object_object_add(settings, "preferHostTools",
+                               json_object_new_int(1));
         json_object_object_add(settings, "activeProject",
                                json_object_new_string(""));
         json_object_object_add(settings, "projects", json_object_new_array());

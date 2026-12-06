@@ -191,6 +191,15 @@ AgentInstallerMode agentGetInstallerMode(void);
 void agentSetInstallerMode(AgentInstallerMode mode);
 
 /**
+ * Whether the agent prefers the host computer's programs to the ones
+ * installed on the Amiga, when the Amiga is emulated and the Host-Tools
+ * commands are installed (AmiKit, Amiberry). On by default; it changes
+ * nothing when there are no host tools.
+ **/
+BOOL agentGetPreferHostTools(void);
+void agentSetPreferHostTools(BOOL prefer);
+
+/**
  * The drawer the agent saves downloads in, in the local character set. An
  * empty string means the project drawer, or RAM: with no project.
  **/

@@ -59,6 +59,7 @@ static Object *agentEffortCycle = NULL;
 static Object *agentDownloadDrawerString = NULL;
 static Object *agentInstallDrawerString = NULL;
 static Object *agentInstallerCycle = NULL;
+static Object *agentPreferHostToolsCheckmark = NULL;
 static Object *agentInstructionsButton = NULL;
 static Object *agentMcpButton = NULL;
 static Object *agentSkillsButton = NULL;
@@ -72,6 +73,7 @@ static UBYTE loadedDownloadDrawer[AGENT_PATH_LENGTH];
 static UBYTE loadedInstallDrawer[AGENT_PATH_LENGTH];
 static LONG loadedAgentEffort = 0;
 static LONG loadedInstallerMode = 0;
+static BOOL loadedPreferHostTools = TRUE;
 
 static CONST_STRPTR nonNull(CONST_STRPTR s) { return s != NULL ? s : ""; }
 
@@ -313,6 +315,12 @@ static Object *createAgentSettingsPage(void) {
                 MUIA_CycleChain, TRUE,
                 MUIA_Cycle_Entries, agentEffortLabels,
             End,
+            Child, Label1(STRING_AGENT_PREFER_HOST_TOOLS),
+            Child, HGroup,
+                MUIA_ShortHelp, STRING_AGENT_PREFER_HOST_TOOLS_HELP,
+                Child, agentPreferHostToolsCheckmark = MUI_MakeObject(MUIO_Checkmark, NULL),
+                Child, HSpace(0),
+            End,
         End,
         Child, ColGroup(2),
             MUIA_Frame, MUIV_Frame_Group,
@@ -359,12 +367,14 @@ static void loadAgentPage(void) {
                sizeof(loadedInstallDrawer));
     loadedAgentEffort = (LONG)agentGetEffort();
     loadedInstallerMode = (LONG)agentGetInstallerMode();
+    loadedPreferHostTools = agentGetPreferHostTools();
 
     set(agentModelString, MUIA_String_Contents, loadedAgentModel);
     set(agentEffortCycle, MUIA_Cycle_Active, loadedAgentEffort);
     set(agentDownloadDrawerString, MUIA_String_Contents, loadedDownloadDrawer);
     set(agentInstallDrawerString, MUIA_String_Contents, loadedInstallDrawer);
     set(agentInstallerCycle, MUIA_Cycle_Active, loadedInstallerMode);
+    set(agentPreferHostToolsCheckmark, MUIA_Selected, loadedPreferHostTools);
     /* There is no editor window on AROS */
     set(agentInstructionsButton, MUIA_Disabled, !agentPageCanEdit());
     set(agentMcpButton, MUIA_Disabled, !agentPageCanEdit());
@@ -389,6 +399,9 @@ static BOOL commitAgentPage(void) {
     value = getLong(agentInstallerCycle, MUIA_Cycle_Active);
     if (value != loadedInstallerMode)
         agentSetInstallerMode((AgentInstallerMode)value);
+    value = getLong(agentPreferHostToolsCheckmark, MUIA_Selected) ? TRUE : FALSE;
+    if ((BOOL)value != loadedPreferHostTools)
+        agentSetPreferHostTools((BOOL)value);
     return TRUE;
 }
 
