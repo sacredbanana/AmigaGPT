@@ -8,6 +8,9 @@
 struct json_object;
 
 #define READ_BUFFER_LENGTH 65536
+/* readBuffer grows up to this size for responses larger than
+ * READ_BUFFER_LENGTH. */
+#define MAX_READ_BUFFER_LENGTH (8UL * 1024UL * 1024UL)
 #define TEMP_READ_BUFFER_LENGTH READ_BUFFER_LENGTH / 2
 #define WRITE_BUFFER_LENGTH 131072
 #define RESPONSE_ARRAY_BUFFER_LENGTH 1024

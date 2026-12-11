@@ -213,6 +213,9 @@ LONG UsesOpenSSLStructs = FALSE;
 BOOL amiSSLInitialized = FALSE;
 UTF8 *writeBuffer = NULL;
 UTF8 *readBuffer = NULL;
+/* Bytes allocated for readBuffer; grows past READ_BUFFER_LENGTH for large
+ * responses (see appendToReadBuffer). */
+static ULONG readBufferCapacity = 0;
 X509 *server_cert;
 SSL_CTX *ctx = NULL;
 BIO *bio, *bio_err;
@@ -1783,6 +1786,54 @@ static void clearHttpReadBuffer(void) {
         memset(readBuffer, 0, READ_BUFFER_LENGTH);
 }
 
+/**
+ * Append bytes to the NUL-terminated readBuffer, growing it when the response
+ * (or one streamed event) is larger than the space left. Like strncat, the
+ * copy stops at the first NUL in data.
+ *
+ * readBuffer starts at READ_BUFFER_LENGTH bytes and never shrinks, so code
+ * elsewhere that assumes READ_BUFFER_LENGTH bytes stays within bounds.
+ * @param data the bytes to append
+ * @param length the most bytes of data to append
+ * @return TRUE if the bytes were appended, FALSE if the buffer would exceed
+ * MAX_READ_BUFFER_LENGTH or there was not enough memory to grow it, in which
+ * case readBuffer is left unchanged
+ **/
+static BOOL appendToReadBuffer(const UBYTE *data, ULONG length) {
+    if (readBuffer == NULL)
+        return FALSE;
+
+    ULONG appendLength = 0;
+    while (appendLength < length && data[appendLength] != '\0')
+        appendLength++;
+    if (appendLength == 0)
+        return TRUE;
+
+    ULONG used = strlen((STRPTR)readBuffer);
+    ULONG needed = used + appendLength + 1;
+    if (needed > readBufferCapacity) {
+        if (needed > MAX_READ_BUFFER_LENGTH)
+            return FALSE;
+        ULONG newCapacity =
+            readBufferCapacity > 0 ? readBufferCapacity : READ_BUFFER_LENGTH;
+        while (newCapacity < needed)
+            newCapacity *= 2;
+        if (newCapacity > MAX_READ_BUFFER_LENGTH)
+            newCapacity = MAX_READ_BUFFER_LENGTH;
+        UTF8 *grownBuffer = AllocVec(newCapacity, MEMF_ANY);
+        if (grownBuffer == NULL)
+            return FALSE;
+        CopyMem(readBuffer, grownBuffer, used + 1);
+        FreeVec(readBuffer);
+        readBuffer = grownBuffer;
+        readBufferCapacity = newCapacity;
+    }
+
+    CopyMem((APTR)data, readBuffer + used, appendLength);
+    readBuffer[used + appendLength] = '\0';
+    return TRUE;
+}
+
 static LONG writeAllQuiet(BOOL useSSL, CONST_STRPTR data, ULONG length) {
     ULONG sent = 0;
     clock_t writeStart = clock();
@@ -3227,6 +3278,7 @@ UTF8 *getShellToolCommand(struct json_object *response) {
  **/
 LONG initOpenAIConnector() {
     readBuffer = AllocVec(READ_BUFFER_LENGTH, MEMF_ANY);
+    readBufferCapacity = (readBuffer != NULL) ? READ_BUFFER_LENGTH : 0;
     writeBuffer = AllocVec(WRITE_BUFFER_LENGTH, MEMF_ANY);
 
 #if defined(__AMIGAOS3__)
@@ -4812,7 +4864,28 @@ struct json_object **postChatMessageToOpenAI(
                 idleWaitSeconds = 0;
                 lastReadProgress = clock();
                 tempReadBuffer[bytesRead] = '\0';
-                strncat(readBuffer, tempReadBuffer, bytesRead);
+                if (!appendToReadBuffer(tempReadBuffer, bytesRead)) {
+                    /* Larger than MAX_READ_BUFFER_LENGTH or out of memory:
+                     * stop rather than write past the end of readBuffer. */
+                    if (responseIndex == 0) {
+                        struct json_object *errObj = json_object_new_object();
+                        struct json_object *errInner =
+                            json_object_new_object();
+                        json_object_object_add(
+                            errInner, "message",
+                            json_object_new_string(
+                                STRING_ERROR_RESPONSE_TOO_LARGE));
+                        json_object_object_add(errObj, "error", errInner);
+                        responses[responseIndex++] = errObj;
+                    } else {
+                        displayError(STRING_ERROR_RESPONSE_TOO_LARGE);
+                    }
+                    streamingInProgress = FALSE;
+                    closeActiveResponseConnection();
+                    clearHttpReadBuffer();
+                    doneReading = TRUE;
+                    continue;
+                }
                 updateStatusBar(STRING_DOWNLOADING_RESPONSE, yellowPen);
             }
             if (socketWaitFailed) {
@@ -8574,6 +8647,9 @@ void closeOpenAIConnector() {
 
     FreeVec(writeBuffer);
     FreeVec(readBuffer);
+    writeBuffer = NULL;
+    readBuffer = NULL;
+    readBufferCapacity = 0;
 }
 
 /**
@@ -10971,7 +11047,15 @@ struct json_object *postToolResultsToOpenAI(
             break;
         }
 
-        strncat(readBuffer, tempReadBuffer, bytesRead);
+        if (!appendToReadBuffer(tempReadBuffer, bytesRead)) {
+            /* Larger than MAX_READ_BUFFER_LENGTH or out of memory: stop
+             * rather than write past the end of readBuffer. */
+            FreeVec(tempReadBuffer);
+            clearHttpReadBuffer();
+            displayError(STRING_ERROR_RESPONSE_TOO_LARGE);
+            updateStatusBar(STRING_ERROR, redPen);
+            return NULL;
+        }
         totalBytesRead += bytesRead;
 
         /* Check if we have a complete response.
@@ -11018,7 +11102,7 @@ struct json_object *postToolResultsToOpenAI(
             }
         }
 
-        if (totalBytesRead >= READ_BUFFER_LENGTH - 1) {
+        if ((ULONG)totalBytesRead >= MAX_READ_BUFFER_LENGTH - 1) {
             doneReading = TRUE;
         }
     }
