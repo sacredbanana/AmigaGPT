@@ -111,17 +111,43 @@ static BOOL playTimerPending = FALSE;
 static LONG initAHIPlayback(void);
 static APTR loadAudioFile(CONST_STRPTR filename, ULONG *size);
 
-static void finishAHIPlayback(BOOL abort) {
-    if (ahiRequest == NULL || !ahiIOInFlight)
-        return;
-    if (CheckIO((struct IORequest *)ahiRequest) == 0 && abort)
-        AbortIO((struct IORequest *)ahiRequest);
-    WaitIO((struct IORequest *)ahiRequest);
+/* Close ahi.device and free its request. Opening an AHI unit allocates the
+ * audio hardware, and drivers such as paula.audio and uae.audio allow only
+ * one allocation, so the device is open only while a write is playing. */
+static void closeAHIPlayback(void) {
+    if (ahiRequest != NULL) {
+        CloseDevice((struct IORequest *)ahiRequest);
+        DeleteIORequest((struct IORequest *)ahiRequest);
+        ahiRequest = NULL;
+    }
+    if (AHImp != NULL) {
+        DeleteMsgPort(AHImp);
+        AHImp = NULL;
+    }
     ahiIOInFlight = FALSE;
 }
 
-static void startAHIWrite(APTR data, ULONG length, ULONG frequency,
+/* End the current write (aborting it if asked) and release the device. */
+static void finishAHIPlayback(BOOL abort) {
+    if (ahiRequest == NULL)
+        return;
+    if (ahiIOInFlight) {
+        if (CheckIO((struct IORequest *)ahiRequest) == 0 && abort)
+            AbortIO((struct IORequest *)ahiRequest);
+        WaitIO((struct IORequest *)ahiRequest);
+        ahiIOInFlight = FALSE;
+    }
+    closeAHIPlayback();
+}
+
+/* Open ahi.device and start one write. Returns FALSE, having shown the
+ * error, when the device cannot be opened (for example when another
+ * program holds the unit). */
+static BOOL startAHIWrite(APTR data, ULONG length, ULONG frequency,
                           ULONG type) {
+    finishAHIPlayback(TRUE);
+    if (initAHIPlayback() == RETURN_ERROR)
+        return FALSE;
     ahiRequest->ahir_Std.io_Command = CMD_WRITE;
     ahiRequest->ahir_Std.io_Flags = 0;
     ahiRequest->ahir_Std.io_Error = 0;
@@ -135,6 +161,7 @@ static void startAHIWrite(APTR data, ULONG length, ULONG frequency,
     ahiRequest->ahir_Link = NULL;
     SendIO((struct IORequest *)ahiRequest);
     ahiIOInFlight = TRUE;
+    return TRUE;
 }
 
 static ULONG nowMs(void) {
@@ -282,14 +309,12 @@ static BOOL startPlaybackFromOffset(ULONG offset) {
     if (audioBuffer == NULL || playbackAllocLength == 0 ||
         playbackFrameSize == 0)
         return FALSE;
-    if (initAHIPlayback() == RETURN_ERROR)
-        return FALSE;
     if (offset >= playbackDataLength)
         offset = 0;
     offset -= offset % playbackFrameSize;
-    finishAHIPlayback(TRUE);
-    startAHIWrite(audioBuffer + offset, playbackAllocLength - offset,
-                  playbackFrequency, playbackType);
+    if (!startAHIWrite(audioBuffer + offset, playbackAllocLength - offset,
+                       playbackFrequency, playbackType))
+        return FALSE;
     playbackOffset = offset;
     playbackStartOffset = offset;
     playbackStartMs = nowMs();
@@ -773,11 +798,8 @@ LONG initSpeech(SpeechSystem speechSystem) {
         speechSystem == SPEECH_SYSTEM_ELEVENLABS ||
         speechSystem == SPEECH_SYSTEM_XAI ||
         speechSystem == SPEECH_SYSTEM_OPENVOX) {
-        if (initAHIPlayback() == RETURN_ERROR) {
-            configSetSpeechEnabled(FALSE);
-            return RETURN_ERROR;
-        }
-
+        /* ahi.device is opened only while audio plays (startAHIWrite), so
+         * the unit stays free for other programs the rest of the time. */
         return RETURN_OK;
     }
 
@@ -909,15 +931,7 @@ static LONG lazyInitSpeech(SpeechSystem speechSystem) {
  **/
 void closeSpeech() {
     closePlayTimer();
-    if (ahiRequest) {
-        finishAHIPlayback(TRUE);
-        CloseDevice((struct IORequest *)ahiRequest);
-        DeleteIORequest((struct IORequest *)ahiRequest);
-        DeleteMsgPort(AHImp);
-    }
-    ahiRequest = NULL;
-    AHImp = NULL;
-    ahiIOInFlight = FALSE;
+    finishAHIPlayback(TRUE);
     freePlaybackBuffer();
 #ifdef __AMIGAOS3__
     waitForNarratorCapture(TRUE);
@@ -1019,15 +1033,6 @@ BOOL speakTextWithSettings(STRPTR text, CONST_STRPTR output,
         speechSystem == SPEECH_SYSTEM_ELEVENLABS ||
         speechSystem == SPEECH_SYSTEM_XAI ||
         speechSystem == SPEECH_SYSTEM_OPENVOX) {
-        if (!saveToFile && ahiRequest == NULL) {
-            if (lazyInitSpeech(speechSystem) == RETURN_ERROR)
-                return FALSE; /* initSpeech already displayed a specific error */
-            if (ahiRequest == NULL) {
-                displayError(STRING_ERROR_SPEECH_NOT_INITIALIZED);
-                return FALSE;
-            }
-        }
-
         if (speechSystem == SPEECH_SYSTEM_OPENAI) {
             if (settings->authorizationType != AUTHORIZATION_TYPE_NONE &&
                 (settings->openAiApiKey == NULL ||
@@ -1195,8 +1200,13 @@ BOOL speakTextWithSettings(STRPTR text, CONST_STRPTR output,
             }
         }
 
-        startAHIWrite(audioBuffer, audioLength, playbackFrequency,
-                      AHIST_M16S);
+        if (!startAHIWrite(audioBuffer, audioLength, playbackFrequency,
+                           AHIST_M16S)) {
+            FreeVec(audioBuffer);
+            audioBuffer = NULL;
+            resetPlaybackMeta();
+            return FALSE;
+        }
         playbackIsFile = FALSE;
         playbackPaused = FALSE;
 

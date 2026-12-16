@@ -27,6 +27,7 @@
 - Running ARexx scripts from within AmigaGPT now properly inherits your shell PATH
 - The Print and "Open Documentation" menu items are now asynchronous so no longer halt AmigaGPT when you use them
 - The Help key opens the documentation at the topic for the part of the window under the mouse pointer
+- Fix AmigaGPT and AmigaGPTD keeping AHI unit 0 allocated the whole time a cloud voice (OpenAI, ElevenLabs, SpaceXAI, OpenVox) was selected, which silenced every other program using AHI on drivers that allow only one allocation, such as paula.audio and uae.audio. AHI is now opened only while speech is playing and released as soon as it ends, is stopped or is paused
 
 
 ## 3.4.0 (2026-10-08)

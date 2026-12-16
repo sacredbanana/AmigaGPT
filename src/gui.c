@@ -310,7 +310,12 @@ void startGUIRunLoop() {
          * the busy meter here rather than relying on each request path to
          * clear it on every one of its exits. */
         hideLoadingBar();
+#endif
+        /* Reap a finished speech write so ahi.device is closed as soon as
+         * the audio ends: other programs cannot use the AHI unit while we
+         * hold it open. The daemon needs this as much as the GUI does. */
         speechServicePlayback();
+#ifndef DAEMON
         updatePlayButton();
         /* Printing runs in its own process so it does not hold up the
          * window; clean up once it has finished */
@@ -324,8 +329,8 @@ void startGUIRunLoop() {
          * window dead until then. */
         if (running && signals) {
             ULONG waitMask = signals;
-#ifndef DAEMON
             waitMask |= speechPlaybackSignalMask();
+#ifndef DAEMON
             waitMask |= printJobSignalMask();
 #endif
             signals = Wait(waitMask | SIGBREAKF_CTRL_C);
