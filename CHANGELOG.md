@@ -27,6 +27,19 @@
 - Running ARexx scripts from within AmigaGPT now properly inherits your shell PATH
 - The Print and "Open Documentation" menu items are now asynchronous so no longer halt AmigaGPT when you use them
 - The Help key opens the documentation at the topic for the part of the window under the mouse pointer
+- One Settings window (Project > Settings..., Right-Amiga + S) with Chat, Image, Speech, Connection and Agent tabs replaces the separate chat, image, speech and proxy settings windows. The Chat, Image and Connection menus are gone. OK saves every tab, and a field that is not valid shows its tab and keeps the window open
+- Agent tab of the Settings window: agent model and effort, the download and programs drawers, who goes through a package's installer, and Instructions, MCP servers and Skills buttons
+- Agent sessions are saved in a list: start a new one, go back to an earlier one or delete it. Each session belongs to the project it ran in. /sessions lists them from the prompt
+- New project and Delete project buttons on the Agent tab
+- Skill manager window lists the built-in skills, those for every project and those for the current project, and imports, edits and deletes them
+- The agent saves downloads in a download drawer you choose and installs programs in a programs drawer, set in Settings or with /downloads and /programs. A package with an installer is always installed through it: the new run_installer tool opens it, and either you go through it or the agent does with the screenshot, mouse and keyboard tools (/installers)
+- The agent always asks before a shell command removes an assign, even in Full auto or when Assign was allowed before, because removing one can cut off libraries or AmigaGPT's own files
+- Prefer host tools agent setting and /hosttools command: on an emulated Amiga with Host-Tools, the agent does compiling, converting and downloading on the host. It builds C and C++ with Docker and the amiga-compiler images there, and on AmigaOS 3 it compiles natively with the GCC: toolchain, offering to install it from Aminet when it is missing. The setting is greyed out without Host-Tools, and /hosttools says how to get it
+- When a model refuses the effort setting, the agent asks again without it and remembers that for the model. An empty answer from the model is asked again instead of ending the task, and Gemini 1.x and 2.x get a thinking budget instead of an effort level
+- OpenAI speech now uses the Realtime API with gpt-realtime-2.1-mini, adding the cedar and marin voices. Older selections of fable, nova and onyx play with marin. Custom profiles can still use Speech API models
+- New default models: gpt-6.2-sol, gemini-4-hydrogen, grok-4.7 and claude-sonnet-5-5 for chat, gpt-image-2.6-flare and gemini-nano-banana-2.1 for images, and Eleven v4 and Eleven v4 Turbo for ElevenLabs speech. Default voices are marin (OpenAI), Talia (ElevenLabs) and ara (SpaceXAI)
+- AudioPlayer.mcc 1.1 bundled for all three platforms
+- Fix a crash or corrupted memory when a chat or agent reply, or a single streamed piece of one, was larger than 64 KB. Replies up to 8 MB are now read, and anything larger stops with an error
 - Fix AmigaGPT and AmigaGPTD keeping AHI unit 0 allocated the whole time a cloud voice (OpenAI, ElevenLabs, SpaceXAI, OpenVox) was selected, which silenced every other program using AHI on drivers that allow only one allocation, such as paula.audio and uae.audio. AHI is now opened only while speech is playing and released as soon as it ends, is stopped or is paused
 
 
