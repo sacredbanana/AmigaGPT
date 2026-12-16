@@ -1123,8 +1123,13 @@ msgstr "Flite.device ni bilo mogoče odpreti"
 
 #: src/speech.c:283
 msgctxt "STRING_ERROR_AHI_DEVICE_OPEN (191//)"
-msgid "Failed to open AHI device"
-msgstr "Naprave AHI ni bilo mogoče odpreti"
+msgid ""
+"Could not open ahi.device. Another program may be using the AHI unit: choose "
+"another unit on the Speech tab of the Settings window, or check AHI Prefs."
+msgstr ""
+"ahi.device ni bilo mogoče odpreti. Enoto AHI morda uporablja drug program: "
+"izberite drugo enoto na zavihku Govor v oknu nastavitev ali preverite AHI "
+"Prefs."
 
 #: src/speech.c:334
 msgctxt "STRING_ERROR_VOICE_OPEN (192//)"
@@ -2791,6 +2796,23 @@ msgctxt "STRING_ERROR_RESPONSE_TOO_LARGE (514//)"
 msgid ""
 "The response is too large to receive, or there is not enough memory for it."
 msgstr "Odgovor je prevelik za prejem ali zanj ni dovolj pomnilnika."
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_AHI_UNIT (515//)"
+msgid "AHI unit"
+msgstr "Enota AHI"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_AHI_UNIT_HELP (516//)"
+msgid ""
+"The ahi.device unit speech plays through. AHI Prefs sets the audio mode of "
+"each unit. If other programs must play sound while AmigaGPT speaks, choose a "
+"unit whose mode can share the sound hardware."
+msgstr ""
+"Enota ahi.device, prek katere se predvaja govor. AHI Prefs nastavi zvočni "
+"način vsake enote. Če morajo drugi programi predvajati zvok, medtem ko "
+"AmigaGPT govori, izberite enoto, katere način lahko deli zvočno strojno "
+"opremo."
 
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."

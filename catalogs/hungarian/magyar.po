@@ -1132,8 +1132,13 @@ msgstr "A flite.device megnyitása nem sikerült"
 
 #: src/speech.c:283
 msgctxt "STRING_ERROR_AHI_DEVICE_OPEN (191//)"
-msgid "Failed to open AHI device"
-msgstr "Nem sikerült megnyitni az AHI-eszközt"
+msgid ""
+"Could not open ahi.device. Another program may be using the AHI unit: choose "
+"another unit on the Speech tab of the Settings window, or check AHI Prefs."
+msgstr ""
+"Nem sikerült megnyitni az ahi.device-t. Lehet, hogy egy másik program "
+"használja az AHI-egységet: válasszon másik egységet a beállítások ablakának "
+"Beszéd lapján, vagy ellenőrizze az AHI Prefs beállításait."
 
 #: src/speech.c:334
 msgctxt "STRING_ERROR_VOICE_OPEN (192//)"
@@ -2803,6 +2808,23 @@ msgctxt "STRING_ERROR_RESPONSE_TOO_LARGE (514//)"
 msgid ""
 "The response is too large to receive, or there is not enough memory for it."
 msgstr "A válasz túl nagy a fogadáshoz, vagy nincs hozzá elég memória."
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_AHI_UNIT (515//)"
+msgid "AHI unit"
+msgstr "AHI-egység"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_AHI_UNIT_HELP (516//)"
+msgid ""
+"The ahi.device unit speech plays through. AHI Prefs sets the audio mode of "
+"each unit. If other programs must play sound while AmigaGPT speaks, choose a "
+"unit whose mode can share the sound hardware."
+msgstr ""
+"Az ahi.device azon egysége, amelyen keresztül a beszéd szól. Az AHI Prefs "
+"állítja be az egyes egységek hangmódját. Ha más programoknak is hangot kell "
+"lejátszaniuk, amíg az AmigaGPT beszél, válasszon olyan egységet, amelynek "
+"módja meg tudja osztani a hanghardvert."
 
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."

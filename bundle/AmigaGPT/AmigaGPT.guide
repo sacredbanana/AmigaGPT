@@ -201,6 +201,8 @@ AHI is the Amiga audio system. AmigaGPT needs it to play the 16 bit audio return
 Many systems already have AHI. If yours does not, download it from @{u}http://aminet.net/package/driver/audio/ahiusr_4.18@{uu} and run the installer in the archive.
 
 After installing, use the AHI preferences program to select a working audio mode for your hardware.
+
+AmigaGPT plays speech through AHI unit 0 unless you choose another unit with @{b}AHI unit@{ub} on the Speech tab of the @{"Settings window" link settings}.
 @endnode
 
 @node translator "Installing translator.library"
@@ -1055,6 +1057,8 @@ The @{b}SPEAKTEXT@{ub} command speaks any text you give it, and can write the au
 Open the @{b}Speech@{ub} tab of the @{"Settings window" link settings}. This is where the speech system is chosen and configured.
 
 @{b}Read chat replies aloud@{ub} at the top of the tab is the same switch as @{b}Enabled@{ub} in the @{b}Speech@{ub} menu.
+
+@{b}AHI unit@{ub} below it chooses the ahi.device unit (0 to 3) that the OpenAI, xAI, ElevenLabs and OpenVox voices and the Speech tab's waveform play through. The AHI preferences program sets the audio mode of each unit. AmigaGPT opens the unit only while speech is playing and releases it as soon as the audio ends, but drivers such as paula.audio and uae.audio let only one program use them at a time. If another program must keep playing sound while AmigaGPT speaks, set a unit to a mode that can share the sound hardware and choose it here. See @{"Installing AHI" link ahi}.
 
 @{b}@{u}The profile list@{uu}@{ub}
 

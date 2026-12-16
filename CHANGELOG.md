@@ -39,6 +39,7 @@
 - OpenAI speech now uses the Realtime API with gpt-realtime-2.1-mini, adding the cedar and marin voices. Older selections of fable, nova and onyx play with marin. Custom profiles can still use Speech API models
 - New default models: gpt-6.2-sol, gemini-4-hydrogen, grok-4.7 and claude-sonnet-5-5 for chat, gpt-image-2.6-flare and gemini-nano-banana-2.1 for images, and Eleven v4 and Eleven v4 Turbo for ElevenLabs speech. Default voices are marin (OpenAI), Talia (ElevenLabs) and ara (SpaceXAI)
 - AudioPlayer.mcc 1.1 bundled for all three platforms
+- AHI unit setting on the Speech tab of the Settings window chooses which ahi.device unit (0 to 3) speech plays through, so it can use a unit whose AHI mode shares the sound hardware with other programs. If the unit cannot be opened, the error now says so and points to this setting
 - Fix a crash or corrupted memory when a chat or agent reply, or a single streamed piece of one, was larger than 64 KB. Replies up to 8 MB are now read, and anything larger stops with an error
 - Fix AmigaGPT and AmigaGPTD keeping AHI unit 0 allocated the whole time a cloud voice (OpenAI, ElevenLabs, SpaceXAI, OpenVox) was selected, which silenced every other program using AHI on drivers that allow only one allocation, such as paula.audio and uae.audio. AHI is now opened only while speech is playing and released as soon as it ends, is stopped or is paused
 

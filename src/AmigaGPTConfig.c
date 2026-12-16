@@ -33,6 +33,7 @@ Object *configObj = NULL;
 struct AmigaGPTConfigData {
     /* Boolean/Integer values */
     ULONG speechEnabled;
+    ULONG ahiUnit;
     SpeechSystem speechSystem;
     SpeechFliteVoice speechFliteVoice;
     /* narrator.device (Workbench) parameters */
@@ -331,6 +332,7 @@ static void fillBlankOpenAiSpeechKeyInProfiles(STRPTR *profilesJsonString,
  */
 static void setDefaults(struct AmigaGPTConfigData *data) {
     data->speechEnabled = FALSE;
+    data->ahiUnit = 0;
     data->speechSystem = SPEECH_SYSTEM_OPENAI;
     data->speechFliteVoice = SPEECH_FLITE_VOICE_KAL;
     data->narratorRate34 = DEFAULT_NARRATOR_RATE;
@@ -601,6 +603,9 @@ SAVEDS ULONG mConfigGet(struct IClass *cl, Object *obj, struct opGet *msg) {
     /* Integer attributes */
     case MUIA_AmigaGPTConfig_SpeechEnabled:
         *store = data->speechEnabled;
+        return TRUE;
+    case MUIA_AmigaGPTConfig_AHIUnit:
+        *store = data->ahiUnit;
         return TRUE;
     case MUIA_AmigaGPTConfig_SpeechSystem:
         *store = data->speechSystem;
@@ -952,6 +957,13 @@ SAVEDS ULONG mConfigSet(struct IClass *cl, Object *obj, struct opSet *msg) {
         case MUIA_AmigaGPTConfig_SpeechEnabled:
             if (data->speechEnabled != (ULONG)ti_Data) {
                 data->speechEnabled = (ULONG)ti_Data;
+                changed = TRUE;
+            }
+            break;
+        case MUIA_AmigaGPTConfig_AHIUnit:
+            if ((ULONG)ti_Data <= CONFIG_AHI_MAX_UNIT &&
+                data->ahiUnit != (ULONG)ti_Data) {
+                data->ahiUnit = (ULONG)ti_Data;
                 changed = TRUE;
             }
             break;
@@ -1541,6 +1553,8 @@ static LONG saveConfig(struct AmigaGPTConfigData *data) {
     /* Boolean/Integer values */
     json_object_object_add(configJsonObject, "speechEnabled",
                            json_object_new_boolean((BOOL)data->speechEnabled));
+    json_object_object_add(configJsonObject, "ahiUnit",
+                           json_object_new_int((int)data->ahiUnit));
     json_object_object_add(configJsonObject, "speechSystem",
                            json_object_new_int(data->speechSystem));
     json_object_object_add(configJsonObject, "speechFliteVoice",
@@ -2037,6 +2051,12 @@ static LONG loadConfig(struct AmigaGPTConfigData *data) {
     /* Boolean/Integer values */
     if (json_object_object_get_ex(configJsonObject, "speechEnabled", &valueObj))
         data->speechEnabled = (ULONG)json_object_get_boolean(valueObj);
+
+    if (json_object_object_get_ex(configJsonObject, "ahiUnit", &valueObj)) {
+        int unit = json_object_get_int(valueObj);
+        data->ahiUnit =
+            (unit >= 0 && unit <= CONFIG_AHI_MAX_UNIT) ? (ULONG)unit : 0;
+    }
 
     if (json_object_object_get_ex(configJsonObject, "speechSystem", &valueObj))
         data->speechSystem = json_object_get_int(valueObj);
@@ -2844,6 +2864,13 @@ ULONG configGetSpeechEnabled(void) {
     if (configObj)
         get(configObj, MUIA_AmigaGPTConfig_SpeechEnabled, &val);
     return val;
+}
+
+ULONG configGetAHIUnit(void) {
+    ULONG val = 0;
+    if (configObj)
+        get(configObj, MUIA_AmigaGPTConfig_AHIUnit, &val);
+    return val <= CONFIG_AHI_MAX_UNIT ? val : 0;
 }
 
 SpeechSystem configGetSpeechSystem(void) {
@@ -3843,6 +3870,11 @@ STRPTR configGetElevenLabsModelName(void) {
 void configSetSpeechEnabled(ULONG value) {
     if (configObj)
         set(configObj, MUIA_AmigaGPTConfig_SpeechEnabled, value);
+}
+
+void configSetAHIUnit(ULONG value) {
+    if (configObj)
+        set(configObj, MUIA_AmigaGPTConfig_AHIUnit, value);
 }
 
 void configSetSpeechSystem(SpeechSystem value) {

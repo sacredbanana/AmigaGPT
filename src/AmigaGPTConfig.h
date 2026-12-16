@@ -192,6 +192,12 @@
  * speech tags into its replies for more expressive playback (ULONG bool). */
 #define MUIA_AmigaGPTConfig_XAIAutoSpeechTags (AmigaGPTConfig_Dummy + 0x89)
 
+/* ahi.device unit used for speech playback, 0 to CONFIG_AHI_MAX_UNIT (ULONG) */
+#define MUIA_AmigaGPTConfig_AHIUnit (AmigaGPTConfig_Dummy + 0x8F)
+
+/* AHI Prefs configures units 0 to 3 */
+#define CONFIG_AHI_MAX_UNIT 3
+
 /* Version tracking attributes (read-only, for internal use) */
 #define MUIA_AmigaGPTConfig_ChatModelSetVersion (AmigaGPTConfig_Dummy + 0x40)
 #define MUIA_AmigaGPTConfig_ImageModelSetVersion (AmigaGPTConfig_Dummy + 0x41)
@@ -333,6 +339,8 @@ void freeConfig(void);
 /* Speech settings */
 ULONG configGetSpeechEnabled(void);
 void configSetSpeechEnabled(ULONG value);
+ULONG configGetAHIUnit(void);
+void configSetAHIUnit(ULONG value);
 SpeechSystem configGetSpeechSystem(void);
 void configSetSpeechSystem(SpeechSystem value);
 STRPTR configGetSpeechAccent(void);

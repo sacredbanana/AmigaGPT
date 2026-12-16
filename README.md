@@ -91,6 +91,8 @@ AmigaGPT supports reading the output aloud. How AmigaGPT does this depends on yo
 If your OS does not come with AHI installed, you can get it from
 <https://aminet.net/package/driver/audio/ahiusr_4.18>
 
+AmigaGPT plays speech through AHI unit 0 unless you choose another unit with **AHI unit** on the **Speech** tab of the **Settings** window.
+
 ### AmigaOS 3
 
 **AmigaGPT** supports reading the output aloud. This requires a file called `narrator.device` which cannot be included with **AmigaGPT** because it is still under copyright. Therefore, you must copy this file legally from your Workbench disks so that **AmigaGPT** will be able to synthesise speech. There are 2 versions of `narrator.device` supported, **v34** and **v37**.
@@ -286,6 +288,8 @@ When you switch to another profile without saving, AmigaGPT will ask whether to 
 ### Speech settings
 
 Open the **Speech** tab of the **Settings** window. This is where the speech system is chosen and configured. **Read chat replies aloud** at the top of the tab is the same switch as **Enabled** in the **Speech** menu.
+
+**AHI unit** below it chooses the `ahi.device` unit (0 to 3) that the OpenAI, SpaceXAI, ElevenLabs and OpenVox voices and the Speech tab's waveform play through. AHI Prefs sets the audio mode of each unit. AmigaGPT opens the unit only while speech is playing and releases it as soon as the audio ends, but drivers such as `paula.audio` and `uae.audio` let only one program use them at a time. If another program must keep playing sound while AmigaGPT speaks, set a unit to a mode that can share the sound hardware and choose it here.
 
 Like the Chat and Image tabs it has a **Profiles** list with **New**, **Duplicate** and **Delete**, a **Profile Name** field, and a **Test** button that speaks a sample using the settings currently on screen. The **Speech system** cycle chooses between:
 

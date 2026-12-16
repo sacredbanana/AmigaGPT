@@ -1142,8 +1142,13 @@ msgstr "Απέτυχε το άνοιγμα του flite.device"
 
 #: src/speech.c:283
 msgctxt "STRING_ERROR_AHI_DEVICE_OPEN (191//)"
-msgid "Failed to open AHI device"
-msgstr "Απέτυχε το άνοιγμα της συσκευής AHI"
+msgid ""
+"Could not open ahi.device. Another program may be using the AHI unit: choose "
+"another unit on the Speech tab of the Settings window, or check AHI Prefs."
+msgstr ""
+"Δεν ήταν δυνατό το άνοιγμα του ahi.device. Ίσως κάποιο άλλο πρόγραμμα "
+"χρησιμοποιεί τη μονάδα AHI: επιλέξτε άλλη μονάδα στην καρτέλα Ομιλία του "
+"παραθύρου ρυθμίσεων ή ελέγξτε το AHI Prefs."
 
 #: src/speech.c:334
 msgctxt "STRING_ERROR_VOICE_OPEN (192//)"
@@ -2830,6 +2835,23 @@ msgid ""
 msgstr ""
 "Η απάντηση είναι πολύ μεγάλη για να ληφθεί ή δεν υπάρχει αρκετή μνήμη για "
 "αυτήν."
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_AHI_UNIT (515//)"
+msgid "AHI unit"
+msgstr "Μονάδα AHI"
+
+#: src/SettingsWindow.c
+msgctxt "STRING_SETTINGS_AHI_UNIT_HELP (516//)"
+msgid ""
+"The ahi.device unit speech plays through. AHI Prefs sets the audio mode of "
+"each unit. If other programs must play sound while AmigaGPT speaks, choose a "
+"unit whose mode can share the sound hardware."
+msgstr ""
+"Η μονάδα του ahi.device μέσω της οποίας αναπαράγεται η ομιλία. Το AHI Prefs "
+"ορίζει τη λειτουργία ήχου κάθε μονάδας. Αν άλλα προγράμματα πρέπει να "
+"αναπαράγουν ήχο ενώ μιλά το AmigaGPT, επιλέξτε μια μονάδα της οποίας η "
+"λειτουργία μπορεί να μοιράζεται το υλικό ήχου."
 
 #~ msgctxt "STRING_AGENT_ADD_PROJECT (419//)"
 #~ msgid "Add project..."

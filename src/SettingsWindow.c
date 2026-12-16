@@ -40,6 +40,9 @@ static STRPTR settingsPageTitles[SETTINGS_PAGE_COUNT + 1] = {NULL};
 /* Speech page: the switch that is also in the Speech menu */
 static Object *speechEnabledCheckmark = NULL;
 static BOOL loadedSpeechEnabled = FALSE;
+/* The ahi.device unit speech plays through */
+static Object *ahiUnitCycle = NULL;
+static STRPTR ahiUnitLabels[] = {"0", "1", "2", "3", NULL};
 
 /* Connection page */
 static Object *proxyEnabledCheckmark = NULL;
@@ -151,6 +154,15 @@ static Object *createSpeechPage(void) {
         Child, checkmarkRow(&speechEnabledCheckmark,
                             STRING_SETTINGS_SPEECH_ENABLED,
                             STRING_SETTINGS_SPEECH_ENABLED_HELP),
+        Child, HGroup,
+            MUIA_ShortHelp, STRING_SETTINGS_AHI_UNIT_HELP,
+            Child, Label1(STRING_SETTINGS_AHI_UNIT),
+            Child, ahiUnitCycle = CycleObject,
+                MUIA_CycleChain, TRUE,
+                MUIA_Cycle_Entries, ahiUnitLabels,
+            End,
+            Child, HSpace(0),
+        End,
         Child, profiles,
     End;
     // clang-format on
@@ -159,6 +171,7 @@ static Object *createSpeechPage(void) {
 static void loadSpeechPage(void) {
     loadedSpeechEnabled = configGetSpeechEnabled() ? TRUE : FALSE;
     set(speechEnabledCheckmark, MUIA_Selected, loadedSpeechEnabled);
+    set(ahiUnitCycle, MUIA_Cycle_Active, (LONG)configGetAHIUnit());
     loadSpeechSettingsPage();
 }
 
@@ -166,6 +179,9 @@ static BOOL commitSpeechPage(void) {
     BOOL enabled;
     if (!commitSpeechSettingsPage())
         return FALSE;
+    /* Takes effect the next time speech plays: ahi.device is opened for
+     * each playback */
+    configSetAHIUnit((ULONG)getLong(ahiUnitCycle, MUIA_Cycle_Active));
     enabled = getLong(speechEnabledCheckmark, MUIA_Selected) ? TRUE : FALSE;
     if (enabled != loadedSpeechEnabled) {
         configSetSpeechEnabled(enabled);

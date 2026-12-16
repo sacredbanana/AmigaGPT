@@ -776,7 +776,9 @@ static LONG initAHIPlayback(void) {
     ahiRequest->ahir_Volume = 0x10000;
     ahiRequest->ahir_Position = 0x8000;
 
-    if (OpenDevice(AHINAME, AHI_DEFAULT_UNIT,
+    /* The unit chosen on the Speech tab of the Settings window; AHI Prefs
+     * sets the audio mode of each unit */
+    if (OpenDevice(AHINAME, configGetAHIUnit(),
                    (struct IORequest *)ahiRequest, 0L) != 0) {
         DeleteIORequest((struct IORequest *)ahiRequest);
         DeleteMsgPort(AHImp);
