@@ -404,7 +404,7 @@ Your messages and the replies are shown as message bubbles so they are easy to t
 
 Replies are shown with their Markdown formatting: headings, bold, italic, strike-through, inline code, code blocks, quotes, bullet, numbered and task lists, rules, tables and links. The formatting appears while the reply is still arriving. In the input field the Markdown you type is shown as you type it, with its markup dimmed, and it is sent exactly as typed.
 
-Click a link to open it in your web browser through the OpenURL command. Pictures you attach to a message are shown in its bubble; click one to open it in MultiView.
+Click a link to open it in your web browser through the system's URL handler: openurl.library on AmigaOS 3 and MorphOS, and the URL: device on AmigaOS 4 (or the OpenURL command, if you installed OpenURL there instead). On AmigaOS 3, install OpenURL from Aminet (comm/www/OpenURL) and choose your browser in its settings. If no browser can be opened, AmigaGPT tells you so. Pictures you attach to a message are shown in its bubble; click one to open it in MultiView.
 
 Select text in a conversation with the mouse to copy it to the clipboard. With the conversation active you can also use @{b}Copy@{ub} and @{b}Select All@{ub} from the @{b}Edit@{ub} menu, and scroll it with the cursor keys.
 

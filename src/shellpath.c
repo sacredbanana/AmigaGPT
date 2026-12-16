@@ -259,6 +259,89 @@ static BPTR buildCommandPath(void) {
     return path;
 }
 
+/**
+ * Check whether a command is on the Dos resident list
+ * @param name the command name
+ * @return TRUE if it is resident
+ **/
+static BOOL commandIsResident(CONST_STRPTR name) {
+    BOOL found;
+#ifdef __AMIGAOS4__
+    /* From V51 the resident list is guarded by a public semaphore */
+    struct SignalSemaphore *semaphore;
+    Forbid();
+    semaphore = FindSemaphore((STRPTR) "DosResident");
+    Permit();
+    if (semaphore == NULL)
+        return FALSE;
+    ObtainSemaphoreShared(semaphore);
+    found = FindSegment(name, NULL, FALSE) != NULL;
+    ReleaseSemaphore(semaphore);
+#else
+    Forbid();
+    found = FindSegment((STRPTR)name, NULL, FALSE) != NULL;
+    Permit();
+#endif
+    return found;
+}
+
+/**
+ * Check whether a file exists in a directory
+ * @param dir a lock on the directory, or 0 for the current directory
+ * @param name the file name
+ * @return TRUE if it exists
+ **/
+static BOOL fileExistsIn(BPTR dir, CONST_STRPTR name) {
+    BPTR oldDir = 0;
+    BPTR lock;
+    if (dir != 0) {
+#ifdef __AMIGAOS4__
+        oldDir = SetCurrentDir(dir);
+#else
+        oldDir = CurrentDir(dir);
+#endif
+    }
+    lock = Lock((STRPTR)name, SHARED_LOCK);
+    if (dir != 0) {
+#ifdef __AMIGAOS4__
+        SetCurrentDir(oldDir);
+#else
+        CurrentDir(oldDir);
+#endif
+    }
+    if (lock == 0)
+        return FALSE;
+    UnLock(lock);
+    return TRUE;
+}
+
+BOOL shellCommandExists(CONST_STRPTR name) {
+    BPTR path, cLock;
+    struct ShellPathNode *node;
+    BOOL found;
+
+    /* Where the Shell looks: resident commands, the current directory,
+     * the command path, then C: */
+    if (commandIsResident(name) || fileExistsIn(0, name))
+        return TRUE;
+    path = buildCommandPath();
+    found = FALSE;
+    for (node = (struct ShellPathNode *)BADDR(path); node != NULL && !found;
+         node = NEXT_PATH_NODE(node)) {
+        if (node->lock != 0)
+            found = fileExistsIn(node->lock, name);
+    }
+    freePath(path);
+    if (found)
+        return TRUE;
+    cLock = Lock("C:", SHARED_LOCK);
+    if (cLock == 0)
+        return FALSE;
+    found = fileExistsIn(cLock, name);
+    UnLock(cLock);
+    return found;
+}
+
 LONG runShellCommand(CONST_STRPTR command, struct TagItem *tags) {
     struct TagItem pathTags[2];
     BPTR path = buildCommandPath();

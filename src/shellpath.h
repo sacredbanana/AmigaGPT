@@ -20,4 +20,12 @@
  **/
 LONG runShellCommand(CONST_STRPTR command, struct TagItem *tags);
 
+/**
+ * Check whether the Shell that runShellCommand() starts would find a command:
+ * resident, in the current directory, on its command path or in C:
+ * @param name the command name, without arguments
+ * @return TRUE if it was found
+ **/
+BOOL shellCommandExists(CONST_STRPTR name);
+
 #endif

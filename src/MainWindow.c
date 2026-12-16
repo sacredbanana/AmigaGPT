@@ -27,6 +27,10 @@
 #include "SpeechProviderSettingsRequesterWindow.h"
 #include <dos/dos.h>
 #include <dos/dostags.h>
+#ifdef __MORPHOS__
+#include <proto/openurl.h>
+struct Library *OpenURLBase = NULL;
+#endif
 
 #define CONVERSATION_TITLE_FALLBACK_MAX 96
 
@@ -390,11 +394,93 @@ static BOOL linkIsSafe(CONST_STRPTR target) {
 }
 
 /**
- * Open a clicked link in the web browser (through OpenURL) or a clicked
- * image in MultiView, without waiting for either
+ * Hand a web link to the system's URL handler without a Shell: the
+ * launch-handler's URL: device on AmigaOS 4, openurl.library on AmigaOS 3
+ * and MorphOS
+ * @return TRUE if the handler took the link
+ **/
+static BOOL openWebLinkDirect(CONST_STRPTR url) {
+#if defined(__AMIGAOS4__)
+    UBYTE path[1100];
+    APTR oldWindow;
+    BPTR handle;
+
+    snprintf(path, sizeof(path), "URL:%s", url);
+    /* No "Please insert volume URL:" requester when the handler is not
+     * mounted: fall back to the OpenURL command quietly instead */
+    oldWindow = SetProcWindow((APTR)-1);
+    handle = Open(path, MODE_OLDFILE);
+    SetProcWindow(oldWindow);
+    if (handle == 0)
+        return FALSE;
+    Close(handle);
+    return TRUE;
+#elif defined(__MORPHOS__)
+    struct TagItem tags[1];
+    BOOL opened;
+
+    OpenURLBase = OpenLibrary(OPENURLNAME, 0);
+    if (OpenURLBase == NULL)
+        return FALSE;
+    tags[0].ti_Tag = TAG_DONE;
+    tags[0].ti_Data = 0;
+    opened = URL_OpenA((STRPTR)url, tags);
+    CloseLibrary(OpenURLBase);
+    OpenURLBase = NULL;
+    return opened;
+#else
+    /* The OS3 SDK has no openurl headers: call URL_OpenA() (LVO -30, url in
+     * a0, tags in a1) the way the NDK's inline macros would */
+    struct Library *openURLBase;
+    struct TagItem tags[1];
+    ULONG opened;
+
+    openURLBase = OpenLibrary("openurl.library", 0);
+    if (openURLBase == NULL)
+        return FALSE;
+    tags[0].ti_Tag = TAG_DONE;
+    tags[0].ti_Data = 0;
+    {
+        register ULONG result __asm("d0");
+        register ULONG scratch __asm("d1");
+        register APTR urlArg __asm("a0") = (APTR)url;
+        register APTR tagsArg __asm("a1") = (APTR)tags;
+        register struct Library *base __asm("a6") = openURLBase;
+        __asm volatile("jsr a6@(-30:W)"
+                       : "=r"(result), "=r"(scratch), "+r"(urlArg),
+                         "+r"(tagsArg)
+                       : "r"(base)
+                       : "fp0", "fp1", "cc", "memory");
+        opened = result;
+    }
+    CloseLibrary(openURLBase);
+    return opened != 0;
+#endif
+}
+
+/**
+ * Tell the user that no program opened a web link (no URL handler, or one
+ * with no browser set), so a click does not just do nothing
+ **/
+static void showNoUrlHandlerRequester(void) {
+    UBYTE okString[64];
+    snprintf(okString, sizeof(okString), "*%s", STRING_OK);
+    MUI_Request(app, mainWindowObject,
+#ifdef __MORPHOS__
+                NULL,
+#else
+                MUIV_Requester_Image_Info,
+#endif
+                "AmigaGPT", okString, "\33c%s", STRING_NO_URL_HANDLER);
+}
+
+/**
+ * Open a clicked link in the web browser (through the system's URL handler)
+ * or a clicked image in MultiView, without waiting for either
  **/
 static void openLink(CONST_STRPTR target, BOOL image) {
     UBYTE command[1100];
+    UBYTE url[1010];
     struct TagItem tags[4];
     BPTR input, output;
     BOOL web;
@@ -406,8 +492,26 @@ static void openLink(CONST_STRPTR target, BOOL image) {
           strncmp(target, "ftp://", 6) == 0 ||
           strncmp(target, "mailto:", 7) == 0 ||
           strncmp(target, "www.", 4) == 0;
-    if (web)
-        snprintf(command, sizeof(command), "OpenURL \"%s\"", target);
+    if (web) {
+        /* A bare www. address has no protocol for the handler to pick a
+         * program by */
+        snprintf(url, sizeof(url), "%s%s",
+                 strncmp(target, "www.", 4) == 0 ? "http://" : "", target);
+        if (openWebLinkDirect(url))
+            return;
+#ifdef __AMIGAOS4__
+        /* openurl.library is not part of AmigaOS 4, but its OpenURL command
+         * may have been installed in place of a URL: device setup. Elsewhere
+         * the command would only call the library that just failed */
+        if (shellCommandExists("OpenURL")) {
+            snprintf(command, sizeof(command), "OpenURL \"%s\"", url);
+        } else
+#endif
+        {
+            showNoUrlHandlerRequester();
+            return;
+        }
+    }
     else if (image)
         snprintf(command, sizeof(command), "MultiView \"%s\"", target);
     else

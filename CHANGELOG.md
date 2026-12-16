@@ -15,7 +15,7 @@
 - Chat and Agent conversations are shown as message bubbles: your messages on one side and the AI's on the other
 - Replies appear as they stream in, already formatted, without redrawing the whole conversation for every new piece of text, and conversations of any length can be shown
 - Prompt fields show Markdown as you type, with its markup dimmed. Return sends, Shift+Return starts a new line
-- Click a link in a conversation to open it in your web browser through OpenURL, or a picture to open it in MultiView. Pictures attached to a message are shown in the conversation
+- Click a link in a conversation to open it in your web browser through the system's URL handler (openurl.library on AmigaOS 3 and MorphOS, the URL: device on AmigaOS 4, or the OpenURL command there when that is installed instead), or a picture to open it in MultiView. If no browser can be opened, a requester says so instead of the click doing nothing. Pictures attached to a message are shown in the conversation
 - Edit menu Copy and Select All also work in the Chat and Agent conversation views
 - MCC_TextEditor, ActionTextEditor.mcc and MCC_NFloattext are no longer needed
 - The fonts, colours and chat bubbles (side, width and colours) are set on the BestTextEditor page of MUI Settings, including separate backgrounds and text colours for the prompt fields and the conversations, which replaces the Fixed width fonts, User text alignment and Assistant text alignment items of the View menu
