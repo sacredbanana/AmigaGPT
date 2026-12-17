@@ -2629,6 +2629,19 @@ static STRPTR toolListArexxPorts(BOOL *isError) {
 
 #define AGENT_MAX_REDIRECTS 5
 
+/* Buffers of httpGetFollowing(), kept off the stack
+ * (see __stack in main.c) */
+struct HttpGetFollowingScratch {
+    UBYTE current[2048];
+    UBYTE path[2048];
+    UBYTE location[2048];
+};
+
+static STRPTR httpGetFollowingBody(CONST_STRPTR url, LONG *statusOut,
+                                   STRPTR headers, ULONG headersSize,
+                                   ULONG *lengthOut,
+                                   struct HttpGetFollowingScratch *scratch);
+
 /**
  * GET a web address, following redirects
  * @param url the address
@@ -2640,24 +2653,44 @@ static STRPTR toolListArexxPorts(BOOL *isError) {
 static STRPTR httpGetFollowing(CONST_STRPTR url, LONG *statusOut,
                                STRPTR headers, ULONG headersSize,
                                ULONG *lengthOut) {
+    struct HttpGetFollowingScratch *scratch =
+        AllocVec(sizeof(*scratch), MEMF_ANY);
+    STRPTR result;
+
+    if (scratch == NULL) {
+        return NULL;
+    }
+    result = httpGetFollowingBody(url, statusOut, headers, headersSize,
+                                  lengthOut, scratch);
+    FreeVec(scratch);
+    return result;
+}
+
+static STRPTR httpGetFollowingBody(CONST_STRPTR url, LONG *statusOut,
+                                   STRPTR headers, ULONG headersSize,
+                                   ULONG *lengthOut,
+                                   struct HttpGetFollowingScratch *scratch) {
     struct ChatRequestSettings chatSettings;
-    UBYTE current[2048];
+    UBYTE *current = scratch->current;
+    const ULONG currentSize = sizeof(scratch->current);
     UBYTE host[256];
-    UBYTE path[2048];
+    UBYTE *path = scratch->path;
+    const ULONG pathSize = sizeof(scratch->path);
     UWORD port = 0;
     BOOL useSSL = TRUE;
     ULONG hop;
 
-    strncpy(current, url, sizeof(current) - 1);
-    current[sizeof(current) - 1] = '\0';
+    strncpy(current, url, currentSize - 1);
+    current[currentSize - 1] = '\0';
     configGetActiveChatRequestSettings(&chatSettings);
     for (hop = 0; hop <= AGENT_MAX_REDIRECTS; hop++) {
         CONST_STRPTR line;
         STRPTR body;
-        UBYTE location[2048];
+        UBYTE *location = scratch->location;
+        const ULONG locationSize = sizeof(scratch->location);
 
         if (!parseHttpUrl(current, host, sizeof(host), &port, path,
-                          sizeof(path), &useSSL))
+                          pathSize, &useSSL))
             return NULL;
         body = httpSendRequestBinary(
             "GET", host, port, useSSL, path, "Accept: */*\r\n", NULL,
@@ -2677,7 +2710,7 @@ static STRPTR httpGetFollowing(CONST_STRPTR url, LONG *statusOut,
                 while (*value == ' ')
                     value++;
                 while (value[i] != '\0' && value[i] != '\r' &&
-                       value[i] != '\n' && i + 1 < sizeof(location)) {
+                       value[i] != '\n' && i + 1 < locationSize) {
                     location[i] = value[i];
                     i++;
                 }
@@ -2693,11 +2726,11 @@ static STRPTR httpGetFollowing(CONST_STRPTR url, LONG *statusOut,
         FreeVec(body);
         if (location[0] == '/')
             /* An address on the same server */
-            snprintf(current, sizeof(current), "%s://%s:%d%s",
+            snprintf(current, currentSize, "%s://%s:%d%s",
                      useSSL ? "https" : "http", host, port, location);
         else {
-            strncpy(current, location, sizeof(current) - 1);
-            current[sizeof(current) - 1] = '\0';
+            strncpy(current, location, currentSize - 1);
+            current[currentSize - 1] = '\0';
         }
     }
     return NULL;

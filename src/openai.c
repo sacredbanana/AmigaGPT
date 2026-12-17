@@ -2732,6 +2732,35 @@ static BPTR GetStdErr() {
     return (err ? err : Output());
 }
 
+/* Longest tool output sent back to the model for a shell command */
+#define SHELL_TOOL_OUTPUT_LENGTH 8192
+
+/**
+ * The tool output sent back to the model for a shell command. Built on the
+ * heap: the chat and ARexx tool loops already run deep in the stack (see
+ * __stack in main.c)
+ * @param exitCode the command's exit code
+ * @param output what the command printed, or NULL
+ * @return the text, at most SHELL_TOOL_OUTPUT_LENGTH - 1 characters, or NULL
+ * when out of memory -- Free it with FreeVec() when done
+ **/
+STRPTR formatShellToolOutput(LONG exitCode, CONST_STRPTR output) {
+    STRPTR text = AllocVec(SHELL_TOOL_OUTPUT_LENGTH, MEMF_ANY);
+    STRPTR exact;
+
+    if (text == NULL)
+        return NULL;
+    snprintf(text, SHELL_TOOL_OUTPUT_LENGTH,
+             STRING_SHELL_TOOL_TOOL_OUTPUT_FORMAT, exitCode,
+             output != NULL ? output
+                            : (CONST_STRPTR)STRING_SHELL_TOOL_NO_OUTPUT);
+    exact = AllocVec(strlen(text) + 1, MEMF_ANY);
+    if (exact != NULL)
+        strcpy(exact, text);
+    FreeVec(text);
+    return exact;
+}
+
 /**
  * Execute a shell command and capture its output
  * @param command the command to execute
@@ -3460,16 +3489,27 @@ static ULONG createSSLConnection(CONST_STRPTR host, UWORD port, BOOL useSSL,
             STRPTR credentials =
                 AllocVec(strlen(proxyUsername) + strlen(proxyPassword) + 2,
                          MEMF_ANY | MEMF_CLEAR);
-            snprintf(credentials,
-                     strlen(proxyUsername) + strlen(proxyPassword) + 2, "%s:%s",
-                     proxyUsername, proxyPassword);
-            UTF8 *encodedCredentials = CodesetsEncodeB64(
-                CSA_B64SourceString, (Tag)credentials, CSA_B64SourceLen,
-                (Tag)strlen(credentials), CSA_B64DestPtr,
-                (Tag)&encodedCredentials, TAG_DONE);
-            snprintf(authHeader, 256, "Proxy-Authorization: Basic %s\r\n",
-                     encodedCredentials);
-            CodesetsFreeA(encodedCredentials, NULL);
+            /* CodesetsEncodeB64() returns an error code (0 = OK), not the
+             * buffer: the buffer comes back only through CSA_B64DestPtr.
+             * Assigning the result to the pointer replaced the buffer with
+             * 0 (a leak and an empty header) or, on an error, with a small
+             * number that CodesetsFreeA() was then handed to free. */
+            STRPTR encodedCredentials = NULL;
+            if (credentials != NULL) {
+                snprintf(credentials,
+                         strlen(proxyUsername) + strlen(proxyPassword) + 2,
+                         "%s:%s", proxyUsername, proxyPassword);
+                CodesetsEncodeB64(CSA_B64SourceString, (Tag)credentials,
+                                  CSA_B64SourceLen, (Tag)strlen(credentials),
+                                  CSA_B64DestPtr, (Tag)&encodedCredentials,
+                                  TAG_DONE);
+                FreeVec(credentials);
+            }
+            if (encodedCredentials != NULL) {
+                snprintf(authHeader, 256, "Proxy-Authorization: Basic %s\r\n",
+                         encodedCredentials);
+                CodesetsFreeA(encodedCredentials, NULL);
+            }
         }
 
         // Send CONNECT request with optional Proxy-Authorization header
@@ -3528,6 +3568,21 @@ static ULONG createSSLConnection(CONST_STRPTR host, UWORD port, BOOL useSSL,
     return RETURN_OK;
 }
 
+/* Buffers of getChatModels(), kept off the stack
+ * (see __stack in main.c) */
+struct GetChatModelsScratch {
+    UBYTE headerBuf[8192];
+    UBYTE customHeadersFormatted[1024];
+};
+
+static struct json_object *getChatModelsBody(
+    STRPTR host, ULONG port, BOOL useSSL, CONST_STRPTR apiKey, BOOL useProxy,
+    CONST_STRPTR proxyHost, ULONG proxyPort, BOOL proxyUsesSSL,
+    BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
+    CONST_STRPTR proxyPassword, CONST_STRPTR apiEndpointUrl,
+    AuthorizationType authorizationType, CONST_STRPTR customHeaders,
+    struct GetChatModelsScratch *scratch);
+
 /**
  * Get the chat models from the OpenAI API
  * @param host the host to use
@@ -3552,6 +3607,29 @@ getChatModels(STRPTR host, ULONG port, BOOL useSSL, CONST_STRPTR apiKey,
               CONST_STRPTR proxyUsername, CONST_STRPTR proxyPassword,
               CONST_STRPTR apiEndpointUrl, AuthorizationType authorizationType,
               CONST_STRPTR customHeaders) {
+    struct GetChatModelsScratch *scratch =
+        AllocVec(sizeof(*scratch), MEMF_ANY);
+    struct json_object *result;
+
+    if (scratch == NULL) {
+        displayError(STRING_ERROR_RESPONSE_TOO_LARGE);
+        return NULL;
+    }
+    result = getChatModelsBody(host, port, useSSL, apiKey, useProxy, proxyHost,
+                               proxyPort, proxyUsesSSL, proxyRequiresAuth,
+                               proxyUsername, proxyPassword, apiEndpointUrl,
+                               authorizationType, customHeaders, scratch);
+    FreeVec(scratch);
+    return result;
+}
+
+static struct json_object *getChatModelsBody(
+    STRPTR host, ULONG port, BOOL useSSL, CONST_STRPTR apiKey, BOOL useProxy,
+    CONST_STRPTR proxyHost, ULONG proxyPort, BOOL proxyUsesSSL,
+    BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
+    CONST_STRPTR proxyPassword, CONST_STRPTR apiEndpointUrl,
+    AuthorizationType authorizationType, CONST_STRPTR customHeaders,
+    struct GetChatModelsScratch *scratch) {
     UBYTE connectionRetryCount = 0;
     if (host == NULL || strlen(host) == 0) {
         host = OPENAI_HOST;
@@ -3583,10 +3661,12 @@ getChatModels(STRPTR host, ULONG port, BOOL useSSL, CONST_STRPTR apiKey,
     }
 
     /* Build custom headers string with proper line ending */
-    UBYTE customHeadersFormatted[1024];
-    memset(customHeadersFormatted, 0, sizeof(customHeadersFormatted));
+    UBYTE *customHeadersFormatted = scratch->customHeadersFormatted;
+    const ULONG customHeadersFormattedSize =
+        sizeof(scratch->customHeadersFormatted);
+    memset(customHeadersFormatted, 0, customHeadersFormattedSize);
     if (customHeaders != NULL && strlen(customHeaders) > 0) {
-        snprintf(customHeadersFormatted, sizeof(customHeadersFormatted),
+        snprintf(customHeadersFormatted, customHeadersFormattedSize,
                  "%s\r\n", customHeaders);
     }
 
@@ -3599,16 +3679,24 @@ getChatModels(STRPTR host, ULONG port, BOOL useSSL, CONST_STRPTR apiKey,
         STRPTR credentials =
             AllocVec(strlen(proxyUsername) + strlen(proxyPassword) + 2,
                      MEMF_ANY | MEMF_CLEAR);
-        snprintf(credentials, strlen(proxyUsername) + strlen(proxyPassword) + 2,
-                 "%s:%s", proxyUsername, proxyPassword);
-        UTF8 *encodedCredentials = CodesetsEncodeB64(
-            CSA_B64SourceString, (Tag)credentials, CSA_B64SourceLen,
-            (Tag)strlen(credentials), CSA_B64DestPtr, (Tag)&encodedCredentials,
-            TAG_DONE);
-        snprintf(proxyAuthHeader, 256, "Proxy-Authorization: Basic %s\r\n",
-                 encodedCredentials);
-        CodesetsFreeA(encodedCredentials, NULL);
-        FreeVec(credentials);
+        /* The Base64 text comes back only through CSA_B64DestPtr; the
+         * function's result is an error code */
+        STRPTR encodedCredentials = NULL;
+        if (credentials != NULL) {
+            snprintf(credentials,
+                     strlen(proxyUsername) + strlen(proxyPassword) + 2,
+                     "%s:%s", proxyUsername, proxyPassword);
+            CodesetsEncodeB64(CSA_B64SourceString, (Tag)credentials,
+                              CSA_B64SourceLen, (Tag)strlen(credentials),
+                              CSA_B64DestPtr, (Tag)&encodedCredentials,
+                              TAG_DONE);
+            FreeVec(credentials);
+        }
+        if (encodedCredentials != NULL) {
+            snprintf(proxyAuthHeader, 256,
+                     "Proxy-Authorization: Basic %s\r\n", encodedCredentials);
+            CodesetsFreeA(encodedCredentials, NULL);
+        }
     }
 
     if (useSSL || useProxy) {
@@ -3673,7 +3761,8 @@ getChatModels(STRPTR host, ULONG port, BOOL useSSL, CONST_STRPTR apiKey,
      * Transfer-Encoding and split headers from body even when they arrive
      * across multiple recv()/SSL_read() calls.
      */
-    UBYTE headerBuf[8192];
+    UBYTE *headerBuf = scratch->headerBuf;
+    const ULONG headerBufSize = sizeof(scratch->headerBuf);
     ULONG headerLen = 0;
     BOOL headersDone = FALSE;
     BOOL isChunked = FALSE;
@@ -3704,7 +3793,7 @@ getChatModels(STRPTR host, ULONG port, BOOL useSSL, CONST_STRPTR apiKey,
                     /* Accumulate header bytes until we find the header/body
                      * delimiter (\r\n\r\n or \n\n).
                      */
-                    ULONG space = (sizeof(headerBuf) - 1) - headerLen;
+                    ULONG space = (headerBufSize - 1) - headerLen;
                     ULONG toCopy = (n < space) ? n : space;
                     if (toCopy > 0) {
                         CopyMem((APTR)p, (APTR)(headerBuf + headerLen), toCopy);
@@ -3984,6 +4073,23 @@ getChatModels(STRPTR host, ULONG port, BOOL useSSL, CONST_STRPTR apiKey,
     return modelNames;
 }
 
+/* Buffers of postChatMessageToOpenAI(), kept off the stack
+ * (see __stack in main.c) */
+struct PostChatMessageToOpenAIScratch {
+    UBYTE headerBuf[4096];
+    UBYTE customHeadersFormatted[1024];
+};
+
+static struct json_object **postChatMessageToOpenAIBody(
+    struct Conversation *conversation, STRPTR host, UWORD port, BOOL useSSL,
+    CONST_STRPTR model, CONST_STRPTR apiKey, BOOL stream, BOOL useProxy,
+    CONST_STRPTR proxyHost, UWORD proxyPort, BOOL proxyUsesSSL,
+    BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
+    CONST_STRPTR proxyPassword, BOOL webSearchEnabled, BOOL shellToolEnabled,
+    BOOL codeInterpreterEnabled, APIChatEndpoint apiEndpoint,
+    CONST_STRPTR apiEndpointUrl, AuthorizationType authorizationType,
+    CONST_STRPTR customHeaders, struct PostChatMessageToOpenAIScratch *scratch);
+
 /**
  * Post a chat message to OpenAI
  * @param conversation the conversation to post
@@ -4018,6 +4124,34 @@ struct json_object **postChatMessageToOpenAI(
     BOOL codeInterpreterEnabled, APIChatEndpoint apiEndpoint,
     CONST_STRPTR apiEndpointUrl, AuthorizationType authorizationType,
     CONST_STRPTR customHeaders) {
+    struct PostChatMessageToOpenAIScratch *scratch =
+        AllocVec(sizeof(*scratch), MEMF_ANY);
+    struct json_object **result;
+
+    if (scratch == NULL) {
+        displayError(STRING_ERROR_RESPONSE_TOO_LARGE);
+        return NULL;
+    }
+    result = postChatMessageToOpenAIBody(
+        conversation, host, port, useSSL, model, apiKey, stream, useProxy,
+        proxyHost, proxyPort, proxyUsesSSL, proxyRequiresAuth, proxyUsername,
+        proxyPassword, webSearchEnabled, shellToolEnabled,
+        codeInterpreterEnabled, apiEndpoint, apiEndpointUrl, authorizationType,
+        customHeaders, scratch);
+    FreeVec(scratch);
+    return result;
+}
+
+static struct json_object **postChatMessageToOpenAIBody(
+    struct Conversation *conversation, STRPTR host, UWORD port, BOOL useSSL,
+    CONST_STRPTR model, CONST_STRPTR apiKey, BOOL stream, BOOL useProxy,
+    CONST_STRPTR proxyHost, UWORD proxyPort, BOOL proxyUsesSSL,
+    BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
+    CONST_STRPTR proxyPassword, BOOL webSearchEnabled, BOOL shellToolEnabled,
+    BOOL codeInterpreterEnabled, APIChatEndpoint apiEndpoint,
+    CONST_STRPTR apiEndpointUrl, AuthorizationType authorizationType,
+    CONST_STRPTR customHeaders,
+    struct PostChatMessageToOpenAIScratch *scratch) {
     if (model == NULL || strlen(model) == 0) {
         displayError("Model not specified");
         return NULL;
@@ -4649,10 +4783,12 @@ struct json_object **postChatMessageToOpenAI(
         }
 
         /* Build custom headers string with proper line ending */
-        UBYTE customHeadersFormatted[1024];
-        memset(customHeadersFormatted, 0, sizeof(customHeadersFormatted));
+        UBYTE *customHeadersFormatted = scratch->customHeadersFormatted;
+        const ULONG customHeadersFormattedSize =
+            sizeof(scratch->customHeadersFormatted);
+        memset(customHeadersFormatted, 0, customHeadersFormattedSize);
         if (customHeaders != NULL && strlen(customHeaders) > 0) {
-            snprintf(customHeadersFormatted, sizeof(customHeadersFormatted),
+            snprintf(customHeadersFormatted, customHeadersFormattedSize,
                      "%s\r\n", customHeaders);
         }
 
@@ -4681,12 +4817,13 @@ struct json_object **postChatMessageToOpenAI(
             return NULL;
         }
 
-        UBYTE headerBuf[4096];
+        UBYTE *headerBuf = scratch->headerBuf;
+        const ULONG headerBufSize = sizeof(scratch->headerBuf);
         LONG headerLength;
         BOOL useAbsoluteRequestTarget = useProxy && !proxyUsesSSL;
         if (useAbsoluteRequestTarget) {
             headerLength = snprintf(
-                headerBuf, sizeof(headerBuf),
+                headerBuf, headerBufSize,
                 "POST %s://%s:%d%s%s/%s HTTP/1.1\r\n"
                 "Host: %s:%d\r\n"
                 "Content-Type: application/json\r\n"
@@ -4702,7 +4839,7 @@ struct json_object **postChatMessageToOpenAI(
                 apiAuthHeader, customHeadersFormatted, jsonLength, authHeader);
         } else {
             headerLength = snprintf(
-                headerBuf, sizeof(headerBuf),
+                headerBuf, headerBufSize,
                 "POST %s%s/%s HTTP/1.1\r\n"
                 "Host: %s:%d\r\n"
                 "Content-Type: application/json\r\n"
@@ -4716,7 +4853,7 @@ struct json_object **postChatMessageToOpenAI(
                 effectiveApiEndpointUrl, endpointName, host, port,
                 apiAuthHeader, customHeadersFormatted, jsonLength, authHeader);
         }
-        if (headerLength < 0 || (ULONG)headerLength >= sizeof(headerBuf)) {
+        if (headerLength < 0 || (ULONG)headerLength >= headerBufSize) {
             json_object_put(obj);
             FreeVec(authHeader);
             FreeVec(responses);
@@ -5932,6 +6069,23 @@ static BOOL buildReferenceImageMultipart(
     return TRUE;
 }
 
+/* Buffers of postImageCreationRequestToOpenAI(), kept off the stack
+ * (see __stack in main.c) */
+struct PostImageCreationRequestToOpenAIScratch {
+    UBYTE headerBuf[8192];
+    UBYTE customHeadersFormatted[1024];
+};
+
+static struct json_object *postImageCreationRequestToOpenAIBody(
+    CONST_STRPTR prompt, CONST_STRPTR host, UWORD port, BOOL useSSL,
+    CONST_STRPTR apiEndpointUrl, AuthorizationType authorizationType,
+    CONST_STRPTR customHeaders, CONST_STRPTR modelName, ImageSize imageSize,
+    CONST_STRPTR apiKey, BOOL useProxy, CONST_STRPTR proxyHost, UWORD proxyPort,
+    BOOL proxyUsesSSL, BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
+    CONST_STRPTR proxyPassword, ImageFormat imageFormat,
+    APIImageEndpoint apiEndpoint, struct MinList *referenceImages,
+    struct PostImageCreationRequestToOpenAIScratch *scratch);
+
 /**
  * Post a image creation request to OpenAI
  * @param prompt the prompt to use
@@ -5961,6 +6115,32 @@ struct json_object *postImageCreationRequestToOpenAI(
     BOOL proxyUsesSSL, BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
     CONST_STRPTR proxyPassword, ImageFormat imageFormat,
     APIImageEndpoint apiEndpoint, struct MinList *referenceImages) {
+    struct PostImageCreationRequestToOpenAIScratch *scratch =
+        AllocVec(sizeof(*scratch), MEMF_ANY);
+    struct json_object *result;
+
+    if (scratch == NULL) {
+        displayError(STRING_ERROR_RESPONSE_TOO_LARGE);
+        return NULL;
+    }
+    result = postImageCreationRequestToOpenAIBody(
+        prompt, host, port, useSSL, apiEndpointUrl, authorizationType,
+        customHeaders, modelName, imageSize, apiKey, useProxy, proxyHost,
+        proxyPort, proxyUsesSSL, proxyRequiresAuth, proxyUsername,
+        proxyPassword, imageFormat, apiEndpoint, referenceImages, scratch);
+    FreeVec(scratch);
+    return result;
+}
+
+static struct json_object *postImageCreationRequestToOpenAIBody(
+    CONST_STRPTR prompt, CONST_STRPTR host, UWORD port, BOOL useSSL,
+    CONST_STRPTR apiEndpointUrl, AuthorizationType authorizationType,
+    CONST_STRPTR customHeaders, CONST_STRPTR modelName, ImageSize imageSize,
+    CONST_STRPTR apiKey, BOOL useProxy, CONST_STRPTR proxyHost, UWORD proxyPort,
+    BOOL proxyUsesSSL, BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
+    CONST_STRPTR proxyPassword, ImageFormat imageFormat,
+    APIImageEndpoint apiEndpoint, struct MinList *referenceImages,
+    struct PostImageCreationRequestToOpenAIScratch *scratch) {
     struct json_object *response = NULL;
     UWORD responseIndex = 0;
     BOOL requestUsesSSL = useSSL;
@@ -6185,10 +6365,12 @@ struct json_object *postImageCreationRequestToOpenAI(
     }
 
     /* Custom headers string with line ending */
-    UBYTE customHeadersFormatted[1024];
-    memset(customHeadersFormatted, 0, sizeof(customHeadersFormatted));
+    UBYTE *customHeadersFormatted = scratch->customHeadersFormatted;
+    const ULONG customHeadersFormattedSize =
+        sizeof(scratch->customHeadersFormatted);
+    memset(customHeadersFormatted, 0, customHeadersFormattedSize);
     if (customHeaders != NULL && strlen(customHeaders) > 0) {
-        snprintf(customHeadersFormatted, sizeof(customHeadersFormatted),
+        snprintf(customHeadersFormatted, customHeadersFormattedSize,
                  "%s\r\n", customHeaders);
     }
 
@@ -6325,7 +6507,8 @@ struct json_object *postImageCreationRequestToOpenAI(
             useProxy ? 8192 : TEMP_READ_BUFFER_LENGTH, MEMF_ANY | MEMF_CLEAR);
 
         /* Robust HTTP body handling (supports chunked transfer encoding). */
-        UBYTE headerBuf[8192];
+        UBYTE *headerBuf = scratch->headerBuf;
+        const ULONG headerBufSize = sizeof(scratch->headerBuf);
         ULONG headerLen = 0;
         BOOL headersDone = FALSE;
         BOOL isChunked = FALSE;
@@ -6383,7 +6566,7 @@ struct json_object *postImageCreationRequestToOpenAI(
                 while (n > 0 && !doneReading) {
                     if (!headersDone) {
                         /* Accumulate headers until \r\n\r\n (or \n\n). */
-                        ULONG space = (sizeof(headerBuf) - 1) - headerLen;
+                        ULONG space = (headerBufSize - 1) - headerLen;
                         ULONG toCopy = (n < space) ? n : space;
                         if (toCopy > 0) {
                             CopyMem((APTR)p, (APTR)(headerBuf + headerLen),
@@ -6817,15 +7000,24 @@ ULONG downloadFile(CONST_STRPTR url, CONST_STRPTR destination, BOOL useProxy,
         STRPTR credentials =
             AllocVec(strlen(proxyUsername) + strlen(proxyPassword) + 2,
                      MEMF_ANY | MEMF_CLEAR);
-        snprintf(credentials, strlen(proxyUsername) + strlen(proxyPassword) + 2,
-                 "%s:%s", proxyUsername, proxyPassword);
-        UTF8 *encodedCredentials = CodesetsEncodeB64(
-            CSA_B64SourceString, (Tag)credentials, CSA_B64SourceLen,
-            (Tag)strlen(credentials), CSA_B64DestPtr, (Tag)&encodedCredentials,
-            TAG_DONE);
-        snprintf(authHeader, 256, "Proxy-Authorization: Basic %s\r\n",
-                 encodedCredentials);
-        CodesetsFreeA(encodedCredentials, NULL);
+        /* The Base64 text comes back only through CSA_B64DestPtr; the
+         * function's result is an error code */
+        STRPTR encodedCredentials = NULL;
+        if (credentials != NULL) {
+            snprintf(credentials,
+                     strlen(proxyUsername) + strlen(proxyPassword) + 2,
+                     "%s:%s", proxyUsername, proxyPassword);
+            CodesetsEncodeB64(CSA_B64SourceString, (Tag)credentials,
+                              CSA_B64SourceLen, (Tag)strlen(credentials),
+                              CSA_B64DestPtr, (Tag)&encodedCredentials,
+                              TAG_DONE);
+            FreeVec(credentials);
+        }
+        if (encodedCredentials != NULL) {
+            snprintf(authHeader, 256, "Proxy-Authorization: Basic %s\r\n",
+                     encodedCredentials);
+            CodesetsFreeA(encodedCredentials, NULL);
+        }
     }
 
     // Construct the HTTP GET request
@@ -7079,6 +7271,21 @@ static BOOL writeChunkedFileBytes(BPTR fileHandle,
     return TRUE;
 }
 
+/* Buffers of downloadProviderFile(), kept off the stack
+ * (see __stack in main.c) */
+struct DownloadProviderFileScratch {
+    UBYTE header[8192];
+    UBYTE customHeadersFormatted[1024];
+};
+
+static ULONG downloadProviderFileBody(
+    CONST_STRPTR host, UWORD port, BOOL useSSL, CONST_STRPTR endpoint,
+    CONST_STRPTR destination, CONST_STRPTR apiKey, BOOL useProxy,
+    CONST_STRPTR proxyHost, UWORD proxyPort, BOOL proxyUsesSSL,
+    BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
+    CONST_STRPTR proxyPassword, AuthorizationType authorizationType,
+    CONST_STRPTR customHeaders, struct DownloadProviderFileScratch *scratch);
+
 ULONG downloadProviderFile(CONST_STRPTR host, UWORD port, BOOL useSSL,
                            CONST_STRPTR endpoint, CONST_STRPTR destination,
                            CONST_STRPTR apiKey, BOOL useProxy,
@@ -7088,6 +7295,31 @@ ULONG downloadProviderFile(CONST_STRPTR host, UWORD port, BOOL useSSL,
                            CONST_STRPTR proxyPassword,
                            AuthorizationType authorizationType,
                            CONST_STRPTR customHeaders) {
+    struct DownloadProviderFileScratch *scratch =
+        AllocVec(sizeof(*scratch), MEMF_ANY);
+    ULONG result;
+
+    if (scratch == NULL) {
+        displayError(STRING_ERROR_RESPONSE_TOO_LARGE);
+        return RETURN_ERROR;
+    }
+    result = downloadProviderFileBody(host, port, useSSL, endpoint, destination,
+                                      apiKey, useProxy, proxyHost, proxyPort,
+                                      proxyUsesSSL, proxyRequiresAuth,
+                                      proxyUsername, proxyPassword,
+                                      authorizationType, customHeaders,
+                                      scratch);
+    FreeVec(scratch);
+    return result;
+}
+
+static ULONG downloadProviderFileBody(
+    CONST_STRPTR host, UWORD port, BOOL useSSL, CONST_STRPTR endpoint,
+    CONST_STRPTR destination, CONST_STRPTR apiKey, BOOL useProxy,
+    CONST_STRPTR proxyHost, UWORD proxyPort, BOOL proxyUsesSSL,
+    BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
+    CONST_STRPTR proxyPassword, AuthorizationType authorizationType,
+    CONST_STRPTR customHeaders, struct DownloadProviderFileScratch *scratch) {
     if (host == NULL || endpoint == NULL || destination == NULL)
         return RETURN_ERROR;
     if (port == 0)
@@ -7101,9 +7333,12 @@ ULONG downloadProviderFile(CONST_STRPTR host, UWORD port, BOOL useSSL,
         snprintf(apiAuthHeader, sizeof(apiAuthHeader), "%s %s\r\n",
                  AUTHORIZATION_TYPE_NAMES[authorizationType], apiKey);
     }
-    UBYTE customHeadersFormatted[1024] = {0};
+    UBYTE *customHeadersFormatted = scratch->customHeadersFormatted;
+    const ULONG customHeadersFormattedSize =
+        sizeof(scratch->customHeadersFormatted);
+    memset(customHeadersFormatted, 0, customHeadersFormattedSize);
     if (customHeaders != NULL && strlen(customHeaders) > 0)
-        snprintf(customHeadersFormatted, sizeof(customHeadersFormatted),
+        snprintf(customHeadersFormatted, customHeadersFormattedSize,
                  "%s\r\n", customHeaders);
 
     UBYTE proxyAuthHeader[512] = {0};
@@ -7176,14 +7411,15 @@ ULONG downloadProviderFile(CONST_STRPTR host, UWORD port, BOOL useSSL,
         return RETURN_ERROR;
     }
 
-    UBYTE header[8192];
+    UBYTE *header = scratch->header;
+    const ULONG headerSize = sizeof(scratch->header);
     ULONG headerLength = 0;
     STRPTR headerEnd = NULL;
-    while (headerLength < sizeof(header) - 1 && headerEnd == NULL) {
+    while (headerLength < headerSize - 1 && headerEnd == NULL) {
         LONG received = useSSL ? SSL_read(ssl, header + headerLength,
-                                          sizeof(header) - headerLength - 1)
+                                          headerSize - headerLength - 1)
                                : recv(sock, header + headerLength,
-                                      sizeof(header) - headerLength - 1, 0);
+                                      headerSize - headerLength - 1, 0);
         if (received <= 0)
             break;
         headerLength += (ULONG)received;
@@ -7810,6 +8046,24 @@ static APTR receiveOpenAiRealtimeSpeech(struct SpeechWebSocket *ws,
     return NULL;
 }
 
+/* Buffers of postTextToSpeechRequestToOpenAI(), kept off the stack
+ * (see __stack in main.c) */
+struct PostTextToSpeechRequestToOpenAIScratch {
+    UBYTE headerAccum[8192];
+    UBYTE hdrTerm[8192];
+    UBYTE absolutePrefix[768];
+};
+
+static APTR postTextToSpeechRequestToOpenAIBody(
+    CONST_STRPTR text, CONST_STRPTR openAITTSModelId,
+    OpenAITTSVoice openAITTSVoice, CONST_STRPTR voiceInstructions,
+    CONST_STRPTR host, UWORD port, BOOL useSSL, CONST_STRPTR apiEndpointUrl,
+    AuthorizationType authorizationType, CONST_STRPTR apiKey,
+    ULONG *audioLength, BOOL useProxy, CONST_STRPTR proxyHost, UWORD proxyPort,
+    BOOL proxyUsesSSL, BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
+    CONST_STRPTR proxyPassword, AudioFormat *audioFormat,
+    struct PostTextToSpeechRequestToOpenAIScratch *scratch);
+
 /**
  * Post a text to speech request to OpenAI
  * @param text the text to speak
@@ -7836,6 +8090,33 @@ APTR postTextToSpeechRequestToOpenAI(
     ULONG *audioLength, BOOL useProxy, CONST_STRPTR proxyHost, UWORD proxyPort,
     BOOL proxyUsesSSL, BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
     CONST_STRPTR proxyPassword, AudioFormat *audioFormat) {
+    struct PostTextToSpeechRequestToOpenAIScratch *scratch =
+        AllocVec(sizeof(*scratch), MEMF_ANY);
+    APTR result;
+
+    if (scratch == NULL) {
+        *audioLength = 0;
+        displayError(STRING_ERROR_AUDIO_BUFFER_MEMORY);
+        return NULL;
+    }
+    result = postTextToSpeechRequestToOpenAIBody(
+        text, openAITTSModelId, openAITTSVoice, voiceInstructions, host, port,
+        useSSL, apiEndpointUrl, authorizationType, apiKey, audioLength,
+        useProxy, proxyHost, proxyPort, proxyUsesSSL, proxyRequiresAuth,
+        proxyUsername, proxyPassword, audioFormat, scratch);
+    FreeVec(scratch);
+    return result;
+}
+
+static APTR postTextToSpeechRequestToOpenAIBody(
+    CONST_STRPTR text, CONST_STRPTR openAITTSModelId,
+    OpenAITTSVoice openAITTSVoice, CONST_STRPTR voiceInstructions,
+    CONST_STRPTR host, UWORD port, BOOL useSSL, CONST_STRPTR apiEndpointUrl,
+    AuthorizationType authorizationType, CONST_STRPTR apiKey,
+    ULONG *audioLength, BOOL useProxy, CONST_STRPTR proxyHost, UWORD proxyPort,
+    BOOL proxyUsesSSL, BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
+    CONST_STRPTR proxyPassword, AudioFormat *audioFormat,
+    struct PostTextToSpeechRequestToOpenAIScratch *scratch) {
     if (openAITTSModelId == NULL || strlen(openAITTSModelId) == 0)
         openAITTSModelId =
             OPENAI_TTS_MODEL_NAMES[OPENAI_TTS_MODEL_GPT_4o_MINI_TTS];
@@ -7964,10 +8245,11 @@ APTR postTextToSpeechRequestToOpenAI(
                  ? apiEndpointUrl
                  : "v1");
 
-    UBYTE absolutePrefix[768];
+    UBYTE *absolutePrefix = scratch->absolutePrefix;
+    const ULONG absolutePrefixSize = sizeof(scratch->absolutePrefix);
     absolutePrefix[0] = '\0';
     if (!useSSL) {
-        snprintf(absolutePrefix, sizeof(absolutePrefix), "http://%s:%u", host,
+        snprintf(absolutePrefix, absolutePrefixSize, "http://%s:%u", host,
                  (unsigned int)port);
     }
 
@@ -8005,10 +8287,11 @@ APTR postTextToSpeechRequestToOpenAI(
         ULONG seedLen = 0;
 
         /* Accumulate response headers (may span multiple TLS records). */
-        UBYTE headerAccum[8192];
+        UBYTE *headerAccum = scratch->headerAccum;
+        const ULONG headerAccumSize = sizeof(scratch->headerAccum);
         ULONG ha = 0;
         headerAccum[0] = '\0';
-        while (ha < sizeof(headerAccum) - 1) {
+        while (ha < headerAccumSize - 1) {
 #ifndef DAEMON
             if (!pumpRequestInterface()) {
                 FreeVec(audioData);
@@ -8017,9 +8300,9 @@ APTR postTextToSpeechRequestToOpenAI(
 #endif
             ERR_clear_error();
             LONG hbr = useSSL ? SSL_read(ssl, headerAccum + ha,
-                                         (int)(sizeof(headerAccum) - 1 - ha))
+                                         (int)(headerAccumSize - 1 - ha))
                               : recv(sock, headerAccum + ha,
-                                     (int)(sizeof(headerAccum) - 1 - ha), 0);
+                                     (int)(headerAccumSize - 1 - ha), 0);
             if (hbr > 0) {
                 ha += (ULONG)hbr;
                 headerAccum[ha] = '\0';
@@ -8044,10 +8327,11 @@ APTR postTextToSpeechRequestToOpenAI(
         }
         ULONG bodyOff = (ULONG)(hend - hstr) + 4;
 
-        UBYTE hdrTerm[8192];
+        UBYTE *hdrTerm = scratch->hdrTerm;
+        const ULONG hdrTermSize = sizeof(scratch->hdrTerm);
         ULONG hcopy = bodyOff;
-        if (hcopy > sizeof(hdrTerm) - 1)
-            hcopy = sizeof(hdrTerm) - 1;
+        if (hcopy > hdrTermSize - 1)
+            hcopy = hdrTermSize - 1;
         memcpy(hdrTerm, headerAccum, hcopy);
         hdrTerm[hcopy] = '\0';
 
@@ -8689,6 +8973,23 @@ static UTF8 *extractUserFriendlyErrorMessage(UTF8 *rawMessage) {
     return messageCopy;
 }
 
+/* Buffers of postTextToSpeechRequestToElevenLabs(), kept off the stack
+ * (see __stack in main.c) */
+struct PostTextToSpeechRequestToElevenLabsScratch {
+    UBYTE headerAccum[8192];
+    UBYTE hdrTerm[8192];
+    UBYTE absolutePrefix[768];
+};
+
+static APTR postTextToSpeechRequestToElevenLabsBody(
+    CONST_STRPTR text, CONST_STRPTR voiceId, CONST_STRPTR modelId,
+    CONST_STRPTR host, UWORD port, BOOL useSSL, CONST_STRPTR apiEndpointUrl,
+    AuthorizationType authorizationType, CONST_STRPTR apiKey,
+    ULONG *audioLength, BOOL useProxy, CONST_STRPTR proxyHost, UWORD proxyPort,
+    BOOL proxyUsesSSL, BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
+    CONST_STRPTR proxyPassword, AudioFormat *audioFormat,
+    struct PostTextToSpeechRequestToElevenLabsScratch *scratch);
+
 /**
  * Post a text to speech request to the ElevenLabs API
  * @param text the text to be spoken
@@ -8714,6 +9015,32 @@ APTR postTextToSpeechRequestToElevenLabs(
     ULONG *audioLength, BOOL useProxy, CONST_STRPTR proxyHost, UWORD proxyPort,
     BOOL proxyUsesSSL, BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
     CONST_STRPTR proxyPassword, AudioFormat *audioFormat) {
+    struct PostTextToSpeechRequestToElevenLabsScratch *scratch =
+        AllocVec(sizeof(*scratch), MEMF_ANY);
+    APTR result;
+
+    if (scratch == NULL) {
+        *audioLength = 0;
+        displayError(STRING_ERROR_AUDIO_BUFFER_MEMORY);
+        return NULL;
+    }
+    result = postTextToSpeechRequestToElevenLabsBody(
+        text, voiceId, modelId, host, port, useSSL, apiEndpointUrl,
+        authorizationType, apiKey, audioLength, useProxy, proxyHost, proxyPort,
+        proxyUsesSSL, proxyRequiresAuth, proxyUsername, proxyPassword,
+        audioFormat, scratch);
+    FreeVec(scratch);
+    return result;
+}
+
+static APTR postTextToSpeechRequestToElevenLabsBody(
+    CONST_STRPTR text, CONST_STRPTR voiceId, CONST_STRPTR modelId,
+    CONST_STRPTR host, UWORD port, BOOL useSSL, CONST_STRPTR apiEndpointUrl,
+    AuthorizationType authorizationType, CONST_STRPTR apiKey,
+    ULONG *audioLength, BOOL useProxy, CONST_STRPTR proxyHost, UWORD proxyPort,
+    BOOL proxyUsesSSL, BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
+    CONST_STRPTR proxyPassword, AudioFormat *audioFormat,
+    struct PostTextToSpeechRequestToElevenLabsScratch *scratch) {
 
 #define ELEVENLABS_HOST "api.elevenlabs.io"
 #define ELEVENLABS_PORT 443
@@ -8798,10 +9125,11 @@ APTR postTextToSpeechRequestToElevenLabs(
                  AUTHORIZATION_TYPE_NAMES[authorizationType], apiKey);
     }
 
-    UBYTE absolutePrefix[768];
+    UBYTE *absolutePrefix = scratch->absolutePrefix;
+    const ULONG absolutePrefixSize = sizeof(scratch->absolutePrefix);
     absolutePrefix[0] = '\0';
     if (!useSSL) {
-        snprintf(absolutePrefix, sizeof(absolutePrefix), "http://%s:%u", host,
+        snprintf(absolutePrefix, absolutePrefixSize, "http://%s:%u", host,
                  (unsigned int)port);
     }
 
@@ -8841,11 +9169,12 @@ APTR postTextToSpeechRequestToElevenLabs(
 
     /* Read response: accumulate headers across TLS records, then read the full
      * body using Content-Length when present (avoids truncated audio). */
-    UBYTE headerAccum[8192];
+    UBYTE *headerAccum = scratch->headerAccum;
+    const ULONG headerAccumSize = sizeof(scratch->headerAccum);
     ULONG ha = 0;
     headerAccum[0] = '\0';
 
-    while (ha < sizeof(headerAccum) - 1) {
+    while (ha < headerAccumSize - 1) {
 #ifndef DAEMON
         if (!pumpRequestInterface()) {
             FreeVec(audioData);
@@ -8854,9 +9183,9 @@ APTR postTextToSpeechRequestToElevenLabs(
 #endif
         ERR_clear_error();
         LONG br = useSSL ? SSL_read(ssl, headerAccum + ha,
-                                    (int)(sizeof(headerAccum) - 1 - ha))
+                                    (int)(headerAccumSize - 1 - ha))
                          : recv(sock, headerAccum + ha,
-                                (int)(sizeof(headerAccum) - 1 - ha), 0);
+                                (int)(headerAccumSize - 1 - ha), 0);
         if (br > 0) {
             ha += (ULONG)br;
             headerAccum[ha] = '\0';
@@ -8881,10 +9210,11 @@ APTR postTextToSpeechRequestToElevenLabs(
     }
     ULONG bodyOff = (ULONG)(hend - hstr) + 4;
 
-    UBYTE hdrTerm[8192];
+    UBYTE *hdrTerm = scratch->hdrTerm;
+    const ULONG hdrTermSize = sizeof(scratch->hdrTerm);
     ULONG hcopy = bodyOff;
-    if (hcopy > sizeof(hdrTerm) - 1)
-        hcopy = sizeof(hdrTerm) - 1;
+    if (hcopy > hdrTermSize - 1)
+        hcopy = hdrTermSize - 1;
     memcpy(hdrTerm, headerAccum, hcopy);
     hdrTerm[hcopy] = '\0';
 
@@ -9286,6 +9616,23 @@ APTR postTextToSpeechRequestToElevenLabs(
     return audioData;
 }
 
+/* Buffers of postTextToSpeechRequestToXAI(), kept off the stack
+ * (see __stack in main.c) */
+struct PostTextToSpeechRequestToXAIScratch {
+    UBYTE headerAccum[8192];
+    UBYTE hdrTerm[8192];
+    UBYTE absolutePrefix[768];
+};
+
+static APTR postTextToSpeechRequestToXAIBody(
+    CONST_STRPTR text, CONST_STRPTR voiceId, CONST_STRPTR language,
+    CONST_STRPTR host, UWORD port, BOOL useSSL, CONST_STRPTR apiEndpointUrl,
+    AuthorizationType authorizationType, CONST_STRPTR apiKey,
+    ULONG *audioLength, BOOL useProxy, CONST_STRPTR proxyHost, UWORD proxyPort,
+    BOOL proxyUsesSSL, BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
+    CONST_STRPTR proxyPassword, AudioFormat *audioFormat,
+    struct PostTextToSpeechRequestToXAIScratch *scratch);
+
 APTR postTextToSpeechRequestToXAI(
     CONST_STRPTR text, CONST_STRPTR voiceId, CONST_STRPTR language,
     CONST_STRPTR host, UWORD port, BOOL useSSL, CONST_STRPTR apiEndpointUrl,
@@ -9293,6 +9640,32 @@ APTR postTextToSpeechRequestToXAI(
     ULONG *audioLength, BOOL useProxy, CONST_STRPTR proxyHost, UWORD proxyPort,
     BOOL proxyUsesSSL, BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
     CONST_STRPTR proxyPassword, AudioFormat *audioFormat) {
+    struct PostTextToSpeechRequestToXAIScratch *scratch =
+        AllocVec(sizeof(*scratch), MEMF_ANY);
+    APTR result;
+
+    if (scratch == NULL) {
+        *audioLength = 0;
+        displayError(STRING_ERROR_AUDIO_BUFFER_MEMORY);
+        return NULL;
+    }
+    result = postTextToSpeechRequestToXAIBody(
+        text, voiceId, language, host, port, useSSL, apiEndpointUrl,
+        authorizationType, apiKey, audioLength, useProxy, proxyHost, proxyPort,
+        proxyUsesSSL, proxyRequiresAuth, proxyUsername, proxyPassword,
+        audioFormat, scratch);
+    FreeVec(scratch);
+    return result;
+}
+
+static APTR postTextToSpeechRequestToXAIBody(
+    CONST_STRPTR text, CONST_STRPTR voiceId, CONST_STRPTR language,
+    CONST_STRPTR host, UWORD port, BOOL useSSL, CONST_STRPTR apiEndpointUrl,
+    AuthorizationType authorizationType, CONST_STRPTR apiKey,
+    ULONG *audioLength, BOOL useProxy, CONST_STRPTR proxyHost, UWORD proxyPort,
+    BOOL proxyUsesSSL, BOOL proxyRequiresAuth, CONST_STRPTR proxyUsername,
+    CONST_STRPTR proxyPassword, AudioFormat *audioFormat,
+    struct PostTextToSpeechRequestToXAIScratch *scratch) {
 
     if (host == NULL || strlen(host) == 0)
         host = XAI_HOST;
@@ -9406,10 +9779,11 @@ APTR postTextToSpeechRequestToXAI(
                  ? apiEndpointUrl
                  : "v1");
 
-    UBYTE absolutePrefix[768];
+    UBYTE *absolutePrefix = scratch->absolutePrefix;
+    const ULONG absolutePrefixSize = sizeof(scratch->absolutePrefix);
     absolutePrefix[0] = '\0';
     if (!useSSL) {
-        snprintf(absolutePrefix, sizeof(absolutePrefix), "http://%s:%u", host,
+        snprintf(absolutePrefix, absolutePrefixSize, "http://%s:%u", host,
                  (unsigned int)port);
     }
 
@@ -9447,11 +9821,12 @@ APTR postTextToSpeechRequestToXAI(
         }
     }
 
-    UBYTE headerAccum[8192];
+    UBYTE *headerAccum = scratch->headerAccum;
+    const ULONG headerAccumSize = sizeof(scratch->headerAccum);
     ULONG ha = 0;
     headerAccum[0] = '\0';
 
-    while (ha < sizeof(headerAccum) - 1) {
+    while (ha < headerAccumSize - 1) {
 #ifndef DAEMON
         if (!pumpRequestInterface()) {
             FreeVec(audioData);
@@ -9460,9 +9835,9 @@ APTR postTextToSpeechRequestToXAI(
 #endif
         ERR_clear_error();
         LONG br = useSSL ? SSL_read(ssl, headerAccum + ha,
-                                    (int)(sizeof(headerAccum) - 1 - ha))
+                                    (int)(headerAccumSize - 1 - ha))
                          : recv(sock, headerAccum + ha,
-                                (int)(sizeof(headerAccum) - 1 - ha), 0);
+                                (int)(headerAccumSize - 1 - ha), 0);
         if (br > 0) {
             ha += (ULONG)br;
             headerAccum[ha] = '\0';
@@ -9487,10 +9862,11 @@ APTR postTextToSpeechRequestToXAI(
     }
     ULONG bodyOff = (ULONG)(hend - hstr) + 4;
 
-    UBYTE hdrTerm[8192];
+    UBYTE *hdrTerm = scratch->hdrTerm;
+    const ULONG hdrTermSize = sizeof(scratch->hdrTerm);
     ULONG hcopy = bodyOff;
-    if (hcopy > sizeof(hdrTerm) - 1)
-        hcopy = sizeof(hdrTerm) - 1;
+    if (hcopy > hdrTermSize - 1)
+        hcopy = hdrTermSize - 1;
     memcpy(hdrTerm, headerAccum, hcopy);
     hdrTerm[hcopy] = '\0';
 

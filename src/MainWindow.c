@@ -2084,8 +2084,11 @@ HOOKPROTONHNONP(CreateImageDeferredFunc, void) {
     } else {
         text = DoMethod(imageInputTextEditor, MUIM_TextEditor_ExportText);
     }
-    // Remove trailing newline characters
-    while (text[strlen(text) - 1] == '\n') {
+    // Remove trailing newline characters. Stop at an empty string: text[-1]
+    // is the allocation's size header, and clearing a byte of it makes the
+    // later FreeVec() release the wrong amount.
+    while (text != NULL && strlen(text) > 0 &&
+           text[strlen(text) - 1] == '\n') {
         text[strlen(text) - 1] = '\0';
     }
 
@@ -2165,7 +2168,7 @@ HOOKPROTONHNONP(CreateImageDeferredFunc, void) {
     STRPTR b64 =
         json_object_get_string(json_object_object_get(dataObject, "b64_json"));
 
-    STRPTR imageData;
+    STRPTR imageData = NULL;
     ULONG b64Len = strlen(b64);
     CodesetsDecodeB64(CSA_B64SourceString, (Tag)b64, CSA_B64SourceLen,
                       (Tag)b64Len, CSA_B64DestPtr, (Tag)&imageData, TAG_DONE);
@@ -3190,6 +3193,68 @@ static void addMainWindowActions() {
 }
 
 /**
+ * Ask whether the shell command a model wants to run may run. MUI fills the
+ * command into the text itself, so a '%' in the command is not read as a
+ * format code and no buffer is needed on the stack.
+ * @param command the command
+ * @return TRUE when the user allowed it
+ **/
+static BOOL confirmShellToolCommand(CONST_STRPTR command) {
+    return MUI_Request(app, mainWindowObject,
+#ifdef __MORPHOS__
+                       NULL,
+#else
+                       MUIV_Requester_Image_Warning,
+#endif
+                       STRING_SHELL_TOOL_CONFIRMATION_TITLE,
+                       STRING_SHELL_TOOL_CONFIRMATION_BUTTONS,
+                       STRING_SHELL_TOOL_CONFIRMATION_BODY, command) == 1;
+}
+
+/* Longest command output shown in the conversation */
+#define SHELL_TOOL_DISPLAY_LENGTH 4096
+
+/**
+ * Run a shell command the model asked for and show it and its output in
+ * the conversation. The text buffers are on the heap because this runs deep
+ * inside sendChatMessage() (see __stack in main.c).
+ * @param command the command
+ * @param receivedMessage the reply text the command and output are added to
+ * @return the tool output for the model, or NULL when out of memory -- Free
+ * it with FreeVec() when done
+ **/
+static STRPTR runShellToolCommand(CONST_STRPTR command, UTF8 *receivedMessage) {
+    STRPTR display = AllocVec(SHELL_TOOL_DISPLAY_LENGTH, MEMF_ANY);
+    UBYTE cmdDisplay[512];
+    LONG exitCode = 0;
+    STRPTR output;
+    STRPTR toolOutput;
+
+    if (display == NULL)
+        return NULL;
+    updateStatusBar(STRING_EXECUTING_COMMAND, yellowPen);
+    snprintf(cmdDisplay, sizeof(cmdDisplay),
+             STRING_SHELL_TOOL_EXECUTING_BANNER_FORMAT, command);
+    chatOutputAppendLocal(cmdDisplay, TRUE);
+    strncat(receivedMessage, cmdDisplay,
+            READ_BUFFER_LENGTH - strlen(receivedMessage) - 1);
+
+    output = executeShellCommand((UTF8 *)command, &exitCode);
+    snprintf(display, SHELL_TOOL_DISPLAY_LENGTH,
+             STRING_SHELL_TOOL_OUTPUT_DISPLAY_FORMAT, exitCode,
+             output != NULL ? output : (STRPTR)STRING_SHELL_TOOL_NO_OUTPUT);
+    chatOutputAppendLocal(display, TRUE);
+    strncat(receivedMessage, display,
+            READ_BUFFER_LENGTH - strlen(receivedMessage) - 1);
+
+    toolOutput = formatShellToolOutput(exitCode, output);
+    FreeVec(display);
+    if (output != NULL)
+        FreeVec(output);
+    return toolOutput;
+}
+
+/**
  * @brief Sends a chat message to the OpenAI API and displays the response
  *and speaks it if speech is enabled
  * @details This function sends a chat message to the OpenAI API and
@@ -3542,20 +3607,7 @@ static void sendChatMessage() {
                     strncpy(outputs[i], TOOL_CALL_OUTPUT_DENIED, len);
             } else if (chatSettings.shellToolEnabled && command != NULL &&
                        strlen(command) > 0) {
-                UBYTE confirmMsg[4096];
-                LONG result;
-                snprintf(confirmMsg, sizeof(confirmMsg),
-                         STRING_SHELL_TOOL_CONFIRMATION_BODY, command);
-                result = MUI_Request(app, mainWindowObject,
-#ifdef __MORPHOS__
-                                     NULL,
-#else
-                                     MUIV_Requester_Image_Warning,
-#endif
-                                     STRING_SHELL_TOOL_CONFIRMATION_TITLE,
-                                     STRING_SHELL_TOOL_CONFIRMATION_BUTTONS,
-                                     confirmMsg, TAG_DONE);
-                if (result != 1) {
+                if (!confirmShellToolCommand(command)) {
                     ULONG len = strlen(TOOL_CALL_OUTPUT_DENIED);
                     outputs[i] = AllocVec(len + 1, MEMF_ANY | MEMF_CLEAR);
                     if (outputs[i] != NULL)
@@ -3567,44 +3619,7 @@ static void sendChatMessage() {
                     strncat(receivedMessage, STRING_SHELL_TOOL_DENIED_BANNER,
                             READ_BUFFER_LENGTH - strlen(receivedMessage) - 1);
                 } else {
-                    LONG exitCode = 0;
-                    STRPTR output;
-                    UBYTE statusMsg[256];
-                    UBYTE cmdDisplay[512];
-                    UBYTE outputDisplay[4096];
-                    UBYTE toolOutput[8192];
-                    ULONG len;
-
-                    snprintf(statusMsg, sizeof(statusMsg),
-                             STRING_EXECUTING_COMMAND);
-                    updateStatusBar(statusMsg, yellowPen);
-                    snprintf(cmdDisplay, sizeof(cmdDisplay),
-                             STRING_SHELL_TOOL_EXECUTING_BANNER_FORMAT, command);
-                    chatOutputAppendLocal(cmdDisplay, TRUE);
-                    strncat(receivedMessage, cmdDisplay,
-                            READ_BUFFER_LENGTH - strlen(receivedMessage) - 1);
-
-                    output = executeShellCommand(command, &exitCode);
-                    snprintf(outputDisplay, sizeof(outputDisplay),
-                             STRING_SHELL_TOOL_OUTPUT_DISPLAY_FORMAT, exitCode,
-                             output != NULL
-                                 ? output
-                                 : (STRPTR)STRING_SHELL_TOOL_NO_OUTPUT);
-                    chatOutputAppendLocal(outputDisplay, TRUE);
-                    strncat(receivedMessage, outputDisplay,
-                            READ_BUFFER_LENGTH - strlen(receivedMessage) - 1);
-
-                    snprintf(toolOutput, sizeof(toolOutput),
-                             STRING_SHELL_TOOL_TOOL_OUTPUT_FORMAT, exitCode,
-                             output != NULL
-                                 ? output
-                                 : (STRPTR)STRING_SHELL_TOOL_NO_OUTPUT);
-                    len = strlen(toolOutput);
-                    outputs[i] = AllocVec(len + 1, MEMF_ANY | MEMF_CLEAR);
-                    if (outputs[i] != NULL)
-                        strncpy(outputs[i], toolOutput, len);
-                    if (output != NULL)
-                        FreeVec(output);
+                    outputs[i] = runShellToolCommand(command, receivedMessage);
                 }
             } else {
                 ULONG len = strlen(TOOL_CALL_OUTPUT_UNAVAILABLE);

@@ -1763,10 +1763,9 @@ HOOKPROTONHNO(SendMessageFunc, APTR, ULONG *arg) {
                 outputs[i] = rexxDupStr(TOOL_CALL_OUTPUT_DENIED);
             } else if (rexxSettings.shellToolEnabled && command != NULL &&
                        strlen(command) > 0) {
-                UBYTE confirmMsg[4096];
                 LONG confirmResult;
-                snprintf(confirmMsg, sizeof(confirmMsg),
-                         STRING_SHELL_TOOL_CONFIRMATION_BODY, command);
+                /* MUI fills the command into the text itself, so a '%' in
+                 * it is not read as a format code */
                 confirmResult = MUI_Request(app, NULL,
 #ifdef __MORPHOS__
                                             NULL,
@@ -1775,7 +1774,8 @@ HOOKPROTONHNO(SendMessageFunc, APTR, ULONG *arg) {
 #endif
                                             STRING_SHELL_TOOL_CONFIRMATION_TITLE,
                                             STRING_SHELL_TOOL_CONFIRMATION_BUTTONS,
-                                            confirmMsg, TAG_DONE);
+                                            STRING_SHELL_TOOL_CONFIRMATION_BODY,
+                                            command);
                 if (confirmResult != 1) {
                     outputs[i] = rexxDupStr(TOOL_CALL_OUTPUT_DENIED);
                     userDenied = TRUE;
@@ -1783,14 +1783,9 @@ HOOKPROTONHNO(SendMessageFunc, APTR, ULONG *arg) {
                 } else {
                     LONG exitCode = 0;
                     STRPTR output;
-                    UBYTE toolOutput[8192];
                     updateStatusBar(STRING_EXECUTING_COMMAND, yellowPen);
                     output = executeShellCommand(command, &exitCode);
-                    snprintf(toolOutput, sizeof(toolOutput),
-                             STRING_SHELL_TOOL_TOOL_OUTPUT_FORMAT, exitCode,
-                             output != NULL ? output
-                                            : (STRPTR)STRING_SHELL_TOOL_NO_OUTPUT);
-                    outputs[i] = rexxDupStr(toolOutput);
+                    outputs[i] = formatShellToolOutput(exitCode, output);
                     if (output != NULL)
                         FreeVec(output);
                     executedAny = TRUE;

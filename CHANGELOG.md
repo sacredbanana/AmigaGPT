@@ -42,6 +42,10 @@
 - AHI unit setting on the Speech tab of the Settings window chooses which ahi.device unit (0 to 3) speech plays through, so it can use a unit whose AHI mode shares the sound hardware with other programs. If the unit cannot be opened, the error now says so and points to this setting
 - Fix a crash or corrupted memory when a chat or agent reply, or a single streamed piece of one, was larger than 64 KB. Replies up to 8 MB are now read, and anything larger stops with an error
 - Fix AmigaGPT and AmigaGPTD keeping AHI unit 0 allocated the whole time a cloud voice (OpenAI, ElevenLabs, SpaceXAI, OpenVox) was selected, which silenced every other program using AHI on drivers that allow only one allocation, such as paula.audio and uae.audio. AHI is now opened only while speech is playing and released as soon as it ends, is stopped or is paused
+- Fix MorphOS stopping with an AN_BadFreeAddr alert, and possible memory corruption on AmigaOS 3 and 4. Sending a chat message that is then spoken needed more than the 32 KB stack AmigaGPT runs with, and the overflow damaged memory that was freed later. The large buffers of the chat, speech, picture, model list and download requests and of the shell tool are now allocated instead of placed on the stack, which brings that path from about 37 KB to under 8 KB, and on MorphOS AmigaGPT also runs with a 256 KB stack
+- Fix a crash when the shell command the AI wants to run contains a "%", which the confirmation requester read as a format code
+- Fix the Proxy-Authorization header being sent empty (and the credentials leaked) when a proxy needs a user name and password, in the model list, SSL proxy and file download requests
+- Fix a possible crash when generating an image with an empty or blank prompt, or when the returned picture data could not be decoded
 
 
 ## 3.4.0 (2026-10-08)

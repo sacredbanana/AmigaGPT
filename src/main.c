@@ -18,7 +18,13 @@
 #if defined(__AMIGAOS3__) || defined(__AMIGAOS4__)
 CONST_STRPTR stack = "$STACK: 32768";
 #elif defined(__MORPHOS__)
-unsigned long __stack = 32768;
+/* libnix swaps to a PPC stack of at least this size before main(). 32 KB was
+ * too small: sending a chat message that is then spoken goes
+ * sendChatMessage -> speakText -> postTextToSpeechRequestToOpenAI, about
+ * 37 KB of AmigaGPT's own frames before MUI and OpenSSL add theirs. The
+ * overflow trashed the memory below the stack and exec later stopped with
+ * AN_BadFreeAddr. MorphOS machines have memory to spare. */
+unsigned long __stack = 262144;
 #endif
 
 #ifdef DAEMON

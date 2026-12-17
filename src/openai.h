@@ -754,6 +754,7 @@ UTF8 *getShellToolCommand(struct json_object *response);
  * it with FreeVec() when done
  **/
 STRPTR executeShellCommand(UTF8 *command, LONG *exitCode);
+STRPTR formatShellToolOutput(LONG exitCode, CONST_STRPTR output);
 
 /**
  * Post a tool result (shell command output) back to the API
